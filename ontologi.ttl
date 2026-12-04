@@ -1,0 +1,18 @@
+@prefix : <https://github.com/oleanders/ontologi.no#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://github.com/oleanders/ontologi.no> a owl:Ontology ;
+    rdfs:label "Min ontologi"@nb ;
+    rdfs:comment "En modell av verden slik jeg ser den."@nb .
+
+:Person a owl:Class ;
+    rdfs:label "Person"@nb ;
+    rdfs:comment "Et menneske, uavhengig av hvilke roller det har."@nb .
+
+:fulltNavn a owl:DatatypeProperty ;
+    rdfs:label "Fullt navn"@nb ;
+    rdfs:comment "Navnet til personen skrevet i sin helhet."@nb ;
+    rdfs:domain :Person ;
+    rdfs:range xsd:string .
