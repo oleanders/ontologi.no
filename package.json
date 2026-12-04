@@ -1,0 +1,16 @@
+{
+  "name": "ontologi-no",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --parallel elm:hot server",
+    "elm:hot": "elm-watch hot",
+    "server": "bun server.js"
+  },
+  "dependencies": {
+    "n3": "^2.13.12"
+  },
+  "devDependencies": {
+    "elm": "0.19.1-6",
+    "elm-watch": "^1.2.9"
+  }
+}

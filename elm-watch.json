@@ -1,0 +1,8 @@
+{
+  "targets": {
+    "Ontologi": {
+      "inputs": ["src/Main.elm"],
+      "output": "elm.js"
+    }
+  }
+}
