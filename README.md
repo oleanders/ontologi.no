@@ -1,5 +1,7 @@
 # Min ontologi
 
+[![Ontologisjekk](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml/badge.svg?branch=main)](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml)
+
 En modell av verden slik jeg ser den. Jeg redigerer begrepene i `ontologi.ttl`.
 Bygget leser navn og beskrivelse fra Turtle-fila og lager statiske filer i `dist/`.
 HTML-siden kan også leses uten JavaScript.
@@ -30,3 +32,14 @@ Begrepet har den faste IRI-en `https://ontologi.no/begrep/person`.
 Når du har valgt et Firebase-prosjekt og vil publisere, kan du kjøre
 `bunx firebase-tools deploy --only hosting --project PROSJEKT_ID`.
 Nettstedet er ikke publisert, og det er ikke valgt et produksjonsprosjekt i repoet.
+
+## Sjekk ontologien
+
+Kjør `bun run lint`. Sjekken leser Turtle, og kontrollerer lokale klasser og
+egenskaper under `https://ontologi.no/begrep/`:
+
+- ID-en starter med en liten ASCII-bokstav og kan inneholde tall og bindestreker.
+- `rdfs:label` og `rdfs:comment` må ha ikke-tom tekst på bokmål (`@nb`).
+
+Legg nye regler i `lint.js`. GitHub Actions kjører både lint og bygg. Sjekken
+gjør ikke OWL-inferens og validerer ikke instansdata med SHACL.
