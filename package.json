@@ -2,9 +2,11 @@
   "name": "ontologi-no",
   "private": true,
   "scripts": {
-    "dev": "bun run --parallel elm:hot server",
+    "dev": "bun run bygg:sider && bun run --parallel elm:hot hosting:lokal",
+    "build": "bun run bygg:sider && elm-watch make --optimize",
+    "bygg:sider": "bun bygg.js",
     "elm:hot": "elm-watch hot",
-    "server": "bun server.js"
+    "hosting:lokal": "bunx firebase-tools emulators:start --only hosting --project demo-ontologi"
   },
   "dependencies": {
     "n3": "^2.13.12"

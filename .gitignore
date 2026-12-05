@@ -1,4 +1,5 @@
 node_modules/
 elm-stuff/
-elm.js
-elm-watch-stuff/
+dist/
+.firebase/
+firebase-debug*.log
