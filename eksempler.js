@@ -2,6 +2,7 @@ import { Parser } from "n3";
 
 const rdfType = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 const xsdString = "http://www.w3.org/2001/XMLSchema#string";
+const xsdDate = "http://www.w3.org/2001/XMLSchema#date";
 const html = (verdi) => verdi.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const lenke = (ledd) => ledd.termType === "NamedNode" && /^https?:\/\//.test(ledd.value);
@@ -42,9 +43,10 @@ export async function lesEksempler(begrep, klasser, etiketter, egenskaper) {
         const felt = rdfa ? ` property="${prop}"` : format === "Microdata" ? ` itemprop="${prop}"` : "";
         const datatype = rdfa && !språk && object.termType === "Literal"
           ? ` datatype="${html(object.datatype.value)}"` : "";
-        return `  <p>${html(navn(predicate.value))}: ${lenke(object)
-          ? `<a${felt} href="${verdi}">${verdi}</a>`
-          : `<span${felt}${språk}${datatype}${rdfa ? ` content="${verdi}"` : ""}>${verdi}</span>`}</p>`;
+        const verdiHtml = lenke(object) ? `<a${felt} href="${verdi}">${verdi}</a>`
+          : format === "Microdata" && object.datatype?.value === xsdDate ? `<time${felt} datetime="${verdi}">${verdi}</time>`
+          : `<span${felt}${språk}${datatype}${rdfa ? ` content="${verdi}"` : ""}>${verdi}</span>`;
+        return `  <p>${html(navn(predicate.value))}: ${verdiHtml}</p>`;
       });
       return [`<section${attributter}>`, `  <h2>${typer.map((type) => html(navn(type))).join(", ")}</h2>`, ...rader, "</section>"].join("\n");
     }).join("\n\n");
