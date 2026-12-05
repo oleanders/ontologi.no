@@ -1,4 +1,7 @@
 @prefix begrep: <https://ontologi.no/begrep/> .
+@prefix tema: <https://ontologi.no/tema/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
@@ -19,12 +22,29 @@ begrep:fulltNavn a owl:DatatypeProperty ;
 
 # Landbruk / Sauehold
 
+tema:emner a skos:ConceptScheme ;
+    skos:prefLabel "Emner"@nb ;
+    skos:hasTopConcept tema:landbruk .
+
+tema:landbruk a skos:Concept ;
+    skos:prefLabel "Landbruk"@nb ;
+    skos:definition "Dyrking av jord og hold av husdyr."@nb ;
+    skos:inScheme tema:emner .
+
+tema:sauehold a skos:Concept ;
+    skos:prefLabel "Sauehold"@nb ;
+    skos:definition "Det å holde og stelle sau."@nb ;
+    skos:inScheme tema:emner ;
+    skos:broader tema:landbruk .
+
 begrep:Besetning a owl:Class ;
     rdfs:label "Besetning"@nb ;
+    dcterms:subject tema:sauehold ;
     rdfs:comment "En gruppe sauer som hører sammen i et sauehold. En besetning kan bestå av flere raser."@nb .
 
 begrep:Sau a owl:Class ;
     rdfs:label "Sau"@nb ;
+    dcterms:subject tema:sauehold ;
     rdfs:comment "Ett enkelt dyr av arten sau."@nb .
 
 begrep:har-sau a owl:ObjectProperty ;

@@ -17,6 +17,9 @@ bun run dev
 
 Åpne [Person](http://127.0.0.1:5005/begrep/person) eller Landbruk / Sauehold:
 [Besetning](http://127.0.0.1:5005/begrep/besetning) og [Sau](http://127.0.0.1:5005/begrep/sau).
+Emnemenyen bygges fra `skos:hasTopConcept`, `skos:broader` og `dcterms:subject` i Turtle.
+[Landbruk](http://127.0.0.1:5005/tema/landbruk) og [Sauehold](http://127.0.0.1:5005/tema/sauehold)
+er SKOS-emner, ikke OWL-klasser. Besetning og Sau beholder sine egne IRI-er.
 Besetningen har sauer. Navn, opprinnelsesmerke, kjønn, fødselsdato og rase beskriver det enkelte dyret.
 elm-watch bygger på nytt ved Elm-endringer. Etter endringer i Turtle kjører du
 `bun run bygg:sider` i en annen terminal og laster siden på nytt.
@@ -30,7 +33,7 @@ bun run build
 Firebase Hosting serverer bare `dist/`. Det trengs ingen serverprosess.
 OWL-klassens IRI kan åpnes i nettleseren: `https://ontologi.no/begrep/Besetning` leder til HTML-ruta `/begrep/besetning`.
 RDF-utdraget bruker fortsatt IRI-en med stor forbokstav.
-Legg til `.ttl` for begrepet og dets direkte egenskaper. Hele modellen ligger på `/ontologi.ttl`.
+Legg til `.ttl` for RDF-utdraget for et begrep eller emne. Hele modellen ligger på `/ontologi.ttl`.
 
 Når du har valgt et Firebase-prosjekt og vil publisere, kan du kjøre
 `bunx firebase-tools deploy --only hosting --project PROSJEKT_ID`.

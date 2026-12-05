@@ -19,17 +19,36 @@ const rdfs = "http://www.w3.org/2000/01/rdf-schema#";
 const begrep = "https://ontologi.no/begrep/";
 const htmlTekst = (tekst) => tekst.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-for (const klasse of ["Person", "Besetning", "Sau"]) {
-  const iri = begrep + klasse;
-  const slug = klasse.toLowerCase();
-  const turtleSti = `/begrep/${slug}.ttl`;
+const skos = "http://www.w3.org/2004/02/skos/core#";
+const dcterms = "http://purl.org/dc/terms/";
+const tema = "https://ontologi.no/tema/";
+const rdfType = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const emner = new Set(tripler.filter(({ subject, predicate, object }) =>
+  subject.termType === "NamedNode" && subject.value.startsWith(tema) &&
+  predicate.value === rdfType && object.value === skos + "Concept"
+).map(({ subject }) => subject.value));
+
+const sider = [
+  ...["Person", "Besetning", "Sau"].map((klasse) => ({
+    iri: begrep + klasse, sti: "/begrep/" + klasse.toLowerCase(), erEmne: false,
+  })),
+  ...[...emner].map((iri) => {
+    const slug = iri.slice(tema.length);
+    if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) throw new Error(`Ugyldig emne-ID: ${iri}`);
+    return { iri, sti: "/tema/" + slug, erEmne: true };
+  }),
+];
+
+for (const { iri, sti, erEmne } of sider) {
+  const turtleSti = sti + ".ttl";
   const navn = tripler.find(({ subject, predicate, object }) =>
-    subject.value === iri && predicate.value === rdfs + "label" && object.language === "nb"
+    subject.value === iri && predicate.value === (erEmne ? skos + "prefLabel" : rdfs + "label") &&
+    object.termType === "Literal" && object.language === "nb" && object.value.trim()
   )?.object.value;
   if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
-  const data = JSON.stringify({ iri, turtleSti, utsagn }).replaceAll("<", "\\u003c");
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn }).replaceAll("<", "\\u003c");
 
-  await Bun.write(`dist/begrep/${slug}.html`, `<!doctype html>
+  await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
 <head>
 <meta charset="utf-8">
@@ -57,11 +76,14 @@ for (const klasse of ["Person", "Besetning", "Sau"]) {
   const utdrag = tripler.filter(({ subject }) => subject.value === iri || egenskaper.has(subject.value));
   const writer = new Writer({ prefixes: {
     begrep,
+    tema,
+    skos,
+    dcterms,
     rdfs,
     owl: "http://www.w3.org/2002/07/owl#",
     xsd: "http://www.w3.org/2001/XMLSchema#",
   } });
-  await Bun.write(`dist/begrep/${slug}.ttl`, await new Promise((resolve, reject) => {
+  await Bun.write(`dist${turtleSti}`, await new Promise((resolve, reject) => {
     writer.addQuads(utdrag);
     writer.end((feil, ttl) => feil ? reject(feil) : resolve(ttl));
   }));
