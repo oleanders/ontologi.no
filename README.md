@@ -15,7 +15,9 @@ bun install
 bun run dev
 ```
 
-Åpne [Person](http://127.0.0.1:5005/begrep/person) eller [Turtle](http://127.0.0.1:5005/begrep/person.ttl).
+Åpne [Person](http://127.0.0.1:5005/begrep/person) eller Landbruk / Sauehold:
+[Besetning](http://127.0.0.1:5005/begrep/besetning) og [Sau](http://127.0.0.1:5005/begrep/sau).
+Besetningen har sauer. Navn, opprinnelsesmerke, kjønn, fødselsdato og rase beskriver det enkelte dyret.
 elm-watch bygger på nytt ved Elm-endringer. Etter endringer i Turtle kjører du
 `bun run bygg:sider` i en annen terminal og laster siden på nytt.
 
@@ -26,8 +28,8 @@ bun run build
 ```
 
 Firebase Hosting serverer bare `dist/`. Det trengs ingen serverprosess.
-Turtle-ruta gir hele fila foreløpig, siden Person er det eneste begrepet.
-Begrepet har den faste IRI-en `https://ontologi.no/begrep/person`.
+HTML-rutene bruker begrepenes faste IRI-er, for eksempel `https://ontologi.no/begrep/besetning`.
+Legg til `.ttl` for begrepet og dets direkte egenskaper. Hele modellen ligger på `/ontologi.ttl`.
 
 Når du har valgt et Firebase-prosjekt og vil publisere, kan du kjøre
 `bunx firebase-tools deploy --only hosting --project PROSJEKT_ID`.
