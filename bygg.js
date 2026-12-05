@@ -69,7 +69,7 @@ for (const { iri, sti, erEmne } of sider) {
     object.termType === "Literal" && object.language === "nb" && object.value.trim()
   )?.object.value;
   if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, eksempler: eksemplerPerKlasse.get(iri) ?? [] }).replaceAll("<", "\\u003c");
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
@@ -113,3 +113,32 @@ for (const { iri, sti, erEmne } of sider) {
 }
 
 await Bun.write("dist/ontologi.ttl", turtle);
+
+const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [] }).replaceAll("<", "\\u003c");
+await Bun.write("dist/sparql.html", `<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPARQL | Min ontologi</title>
+</head>
+<body>
+<div id="app"><p>SPARQL-visningen trenger JavaScript.</p></div>
+<script src="/elm.js"></script>
+<script type="module">
+  const modul = await import("/sparql.js").catch(() => null);
+  const app = Elm.Main.init({
+    node: document.getElementById("app"),
+    flags: { ...${sparqlFlagg}, sparqlKontekst: window.location.hash.slice(1) },
+  });
+  if (modul) {
+    modul.kobleTilSparql(app);
+  } else {
+    app.ports.kjorSparql.subscribe(() => app.ports.mottaSparql.send({
+      kolonner: [], rader: [], avkortet: false, feil: "Kunne ikke laste spørremotoren.",
+    }));
+  }
+</script>
+</body>
+</html>
+`);
