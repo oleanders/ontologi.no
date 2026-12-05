@@ -1,40 +1,33 @@
 import { Parser } from "n3";
 
-const iri = "https://ontologi.no/begrep/person";
-const rdfs = "http://www.w3.org/2000/01/rdf-schema#";
 const turtle = await Bun.file("ontologi.ttl").text();
-const utsagn = new Parser({ format: "Turtle" }).parse(turtle);
-
-function les(egenskap) {
-  const verdi = utsagn.find(({ subject, predicate, object }) =>
-    subject.value === iri &&
-    predicate.value === rdfs + egenskap &&
-    object.language === "nb"
-  )?.object.value;
-
-  if (!verdi) throw new Error(`Person mangler ${egenskap} på norsk i ontologi.ttl.`);
-  return verdi;
-}
-
-const navn = les("label");
-const beskrivelse = les("comment");
-const data = JSON.stringify({ navn, beskrivelse, iri }).replaceAll("<", "\\u003c");
-const html = (tekst) => tekst.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const ledd = ({ termType, value, language, datatype }) => ({
+  slag: termType,
+  verdi: value,
+  språk: language || null,
+  datatype: datatype?.value ?? null,
+});
+const utsagn = new Parser({ format: "Turtle" }).parse(turtle).map(
+  ({ subject, predicate, object }) => ({
+    subjekt: ledd(subject),
+    predikat: ledd(predicate),
+    objekt: ledd(object),
+  })
+);
+const data = JSON.stringify(utsagn).replaceAll("<", "\\u003c");
 
 await Bun.write("dist/begrep/person.html", `<!doctype html>
 <html lang="nb">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${html(navn)} | Min ontologi</title>
+<title>Person | Min ontologi</title>
 </head>
 <body>
 <div id="app">
 <main>
-<h1>${html(navn)}</h1>
-<p>${html(beskrivelse)}</p>
-<p>IRI: ${iri}</p>
-<p><a href="/begrep/person.ttl">Last ned Turtle</a></p>
+<h1>Person</h1>
+<p>Visningen trenger JavaScript. Du kan fortsatt <a href="/begrep/person.ttl">laste ned Turtle</a>.</p>
 </main>
 </div>
 <script src="/elm.js"></script>

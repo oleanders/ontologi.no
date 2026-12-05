@@ -3,8 +3,8 @@
 [![Ontologisjekk](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml/badge.svg?branch=main)](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml)
 
 En modell av verden slik jeg ser den. Jeg redigerer begrepene i `ontologi.ttl`.
-Bygget leser navn og beskrivelse fra Turtle-fila og lager statiske filer i `dist/`.
-HTML-siden kan også leses uten JavaScript.
+Bygget leser Turtle-fila og gir alle RDF-utsagn til Elm som startdata.
+Elm velger hva som vises. Uten JavaScript er det fortsatt en lenke til Turtle.
 
 ## Kjør lokalt
 
