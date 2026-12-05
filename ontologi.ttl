@@ -7,58 +7,58 @@
     rdfs:label "Min ontologi"@nb ;
     rdfs:comment "En modell av verden slik jeg ser den."@nb .
 
-begrep:person a owl:Class ;
+begrep:Person a owl:Class ;
     rdfs:label "Person"@nb ;
     rdfs:comment "Et menneske, uavhengig av hvilke roller det har."@nb .
 
-begrep:fullt-navn a owl:DatatypeProperty ;
+begrep:fulltNavn a owl:DatatypeProperty ;
     rdfs:label "Fullt navn"@nb ;
     rdfs:comment "Navnet til personen skrevet i sin helhet."@nb ;
-    rdfs:domain begrep:person ;
+    rdfs:domain begrep:Person ;
     rdfs:range xsd:string .
 
 # Landbruk / Sauehold
 
-begrep:besetning a owl:Class ;
+begrep:Besetning a owl:Class ;
     rdfs:label "Besetning"@nb ;
     rdfs:comment "En gruppe sauer som hører sammen i et sauehold. En besetning kan bestå av flere raser."@nb .
 
-begrep:sau a owl:Class ;
+begrep:Sau a owl:Class ;
     rdfs:label "Sau"@nb ;
     rdfs:comment "Ett enkelt dyr av arten sau."@nb .
 
 begrep:har-sau a owl:ObjectProperty ;
     rdfs:label "Har sau"@nb ;
     rdfs:comment "En sau som inngår i besetningen."@nb ;
-    rdfs:domain begrep:besetning ;
-    rdfs:range begrep:sau .
+    rdfs:domain begrep:Besetning ;
+    rdfs:range begrep:Sau .
 
 begrep:sauenavn a owl:DatatypeProperty ;
     rdfs:label "Navn"@nb ;
     rdfs:comment "Navnet som er gitt til sauen."@nb ;
-    rdfs:domain begrep:sau ;
+    rdfs:domain begrep:Sau ;
     rdfs:range xsd:string .
 
 begrep:opprinnelsesmerke a owl:DatatypeProperty ;
     rdfs:label "Opprinnelsesmerke"@nb ;
     rdfs:comment "Betegnelsen på øremerket sauen først ble registrert med."@nb ;
-    rdfs:domain begrep:sau ;
+    rdfs:domain begrep:Sau ;
     rdfs:range xsd:string .
 
-begrep:kjonn-hos-sau a owl:DatatypeProperty ;
+begrep:kjonnHosSau a owl:DatatypeProperty ;
     rdfs:label "Kjønn"@nb ;
     rdfs:comment "Sauens registrerte kjønn."@nb ;
-    rdfs:domain begrep:sau ;
+    rdfs:domain begrep:Sau ;
     rdfs:range xsd:string .
 
-begrep:fodselsdato-for-sau a owl:DatatypeProperty ;
+begrep:fodselsdatoForSau a owl:DatatypeProperty ;
     rdfs:label "Fødselsdato"@nb ;
     rdfs:comment "Datoen sauen ble født."@nb ;
-    rdfs:domain begrep:sau ;
+    rdfs:domain begrep:Sau ;
     rdfs:range xsd:date .
 
 begrep:sauerase a owl:DatatypeProperty ;
     rdfs:label "Rase"@nb ;
     rdfs:comment "Rasen sauen er registrert med."@nb ;
-    rdfs:domain begrep:sau ;
+    rdfs:domain begrep:Sau ;
     rdfs:range xsd:string .

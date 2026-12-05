@@ -19,13 +19,15 @@ const rdfs = "http://www.w3.org/2000/01/rdf-schema#";
 const begrep = "https://ontologi.no/begrep/";
 const htmlTekst = (tekst) => tekst.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-for (const slug of ["person", "besetning", "sau"]) {
-  const iri = begrep + slug;
+for (const klasse of ["Person", "Besetning", "Sau"]) {
+  const iri = begrep + klasse;
+  const slug = klasse.toLowerCase();
+  const turtleSti = `/begrep/${slug}.ttl`;
   const navn = tripler.find(({ subject, predicate, object }) =>
     subject.value === iri && predicate.value === rdfs + "label" && object.language === "nb"
   )?.object.value;
   if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
-  const data = JSON.stringify({ iri, utsagn }).replaceAll("<", "\\u003c");
+  const data = JSON.stringify({ iri, turtleSti, utsagn }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist/begrep/${slug}.html`, `<!doctype html>
 <html lang="nb">
@@ -38,7 +40,7 @@ for (const slug of ["person", "besetning", "sau"]) {
 <div id="app">
 <main>
 <h1>${htmlTekst(navn)}</h1>
-<p>Visningen trenger JavaScript. Du kan fortsatt <a href="/begrep/${slug}.ttl">laste ned Turtle</a>.</p>
+<p>Visningen trenger JavaScript. Du kan fortsatt <a href="${turtleSti}">laste ned Turtle</a>.</p>
 </main>
 </div>
 <script src="/elm.js"></script>

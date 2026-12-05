@@ -4,7 +4,13 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [
-      { "source": "/", "destination": "/begrep/person", "type": 302 }
+      { "source": "/", "destination": "/begrep/person", "type": 302 },
+      { "source": "/begrep/Person", "destination": "/begrep/person", "type": 302 },
+      { "source": "/begrep/Person.ttl", "destination": "/begrep/person.ttl", "type": 302 },
+      { "source": "/begrep/Besetning", "destination": "/begrep/besetning", "type": 302 },
+      { "source": "/begrep/Besetning.ttl", "destination": "/begrep/besetning.ttl", "type": 302 },
+      { "source": "/begrep/Sau", "destination": "/begrep/sau", "type": 302 },
+      { "source": "/begrep/Sau.ttl", "destination": "/begrep/sau.ttl", "type": 302 }
     ],
     "headers": [
       {

@@ -28,7 +28,8 @@ bun run build
 ```
 
 Firebase Hosting serverer bare `dist/`. Det trengs ingen serverprosess.
-HTML-rutene bruker begrepenes faste IRI-er, for eksempel `https://ontologi.no/begrep/besetning`.
+OWL-klassens IRI kan åpnes i nettleseren: `https://ontologi.no/begrep/Besetning` leder til HTML-ruta `/begrep/besetning`.
+RDF-utdraget bruker fortsatt IRI-en med stor forbokstav.
 Legg til `.ttl` for begrepet og dets direkte egenskaper. Hele modellen ligger på `/ontologi.ttl`.
 
 Når du har valgt et Firebase-prosjekt og vil publisere, kan du kjøre
@@ -40,7 +41,10 @@ Nettstedet er ikke publisert, og det er ikke valgt et produksjonsprosjekt i repo
 Kjør `bun run lint`. Sjekken leser Turtle, og kontrollerer lokale klasser og
 egenskaper under `https://ontologi.no/begrep/`:
 
-- ID-en starter med en liten ASCII-bokstav og kan inneholde tall og bindestreker.
+- `owl:Class` bruker PascalCase, som `Besetning` eller `TestTest`.
+- `owl:DatatypeProperty` bruker lowerCamelCase, som `fulltNavn` eller `testTest`.
+- Andre typer beholder små bokstaver og kan bruke bindestrek, som `har-sau`.
+- ID-er bruker ASCII-bokstaver og kan inneholde tall.
 - `rdfs:label` og `rdfs:comment` må ha ikke-tom tekst på bokmål (`@nb`).
 
 Legg nye regler i `lint.js`. GitHub Actions kjører både lint og bygg. Sjekken

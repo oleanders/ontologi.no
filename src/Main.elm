@@ -22,6 +22,7 @@ type alias Utsagn =
 
 type alias Side =
     { iri : String
+    , turtleSti : String
     , utsagn : List Utsagn
     }
 
@@ -34,11 +35,6 @@ main =
         , update = \melding _ -> never melding
         , subscriptions = \_ -> Sub.none
         }
-
-
-begrepsiri : String
-begrepsiri =
-    "https://ontologi.no/begrep/"
 
 
 rdfs : String
@@ -65,7 +61,7 @@ lesNorsk iri egenskap =
 
 
 visBegrep : Side -> Html Never
-visBegrep { iri, utsagn } =
+visBegrep { iri, turtleSti, utsagn } =
     let
         navn elt =
             Maybe.withDefault elt (lesNorsk elt "label" utsagn)
@@ -95,7 +91,7 @@ visBegrep { iri, utsagn } =
         , ul [] (List.map visEgenskap egenskaper)
         , p [] [ text ("IRI: " ++ iri) ]
         , p []
-            [ a [ href (String.replace begrepsiri "/begrep/" iri ++ ".ttl") ] [ text "Turtle for begrepet" ]
+            [ a [ href turtleSti ] [ text "Turtle for begrepet" ]
             , text " · "
             , a [ href "/ontologi.ttl" ] [ text "Hele ontologien i Turtle" ]
             ]
