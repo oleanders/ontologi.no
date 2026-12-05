@@ -1,0 +1,7 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+
+eks:bil a begrep:Bil ;
+    begrep:merke "Nissan" ;
+    begrep:modellnavn "Leaf" ;
+    begrep:kilometerstand 84000.0 .

@@ -1,4 +1,5 @@
 import { Parser, Writer } from "n3";
+import { lesEksempler } from "./eksempler.js";
 
 const turtle = await Bun.file("ontologi.ttl").text();
 const ledd = ({ termType, value, language, datatype }) => ({
@@ -50,6 +51,17 @@ if (new Set(sider.map(({ sti }) => sti)).size !== sider.length) {
   throw new Error("To begreper gir samme nettadresse.");
 }
 
+const etiketter = new Map(tripler.filter(({ predicate, object }) =>
+  predicate.value === rdfs + "label" && object.language === "nb"
+).map(({ subject, object }) => [subject.value, object.value]));
+const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
+  predicate.value === rdfType && [
+    "http://www.w3.org/2002/07/owl#DatatypeProperty",
+    "http://www.w3.org/2002/07/owl#ObjectProperty",
+  ].includes(object.value)
+).map(({ subject }) => subject.value));
+const eksemplerPerKlasse = await lesEksempler(begrep, klasser, etiketter, egenskapsIrier);
+
 for (const { iri, sti, erEmne } of sider) {
   const turtleSti = sti + ".ttl";
   const navn = tripler.find(({ subject, predicate, object }) =>
@@ -57,7 +69,7 @@ for (const { iri, sti, erEmne } of sider) {
     object.termType === "Literal" && object.language === "nb" && object.value.trim()
   )?.object.value;
   if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn }).replaceAll("<", "\\u003c");
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, eksempler: eksemplerPerKlasse.get(iri) ?? [] }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">

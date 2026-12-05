@@ -1,0 +1,5 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+
+eks:verkstedpresse a begrep:Eiendel ;
+    begrep:modellnavn "Verkstedpresse 10" .

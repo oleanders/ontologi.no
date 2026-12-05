@@ -60,3 +60,16 @@ egenskaper under `https://ontologi.no/begrep/`:
 
 Legg nye regler i `lint.js`. GitHub Actions kjører både lint og bygg. Sjekken
 gjør ikke OWL-inferens og validerer ikke instansdata med SHACL.
+
+## Eksempler
+
+Hver OWL-klasse må ha minst ett fiktivt eksempel. Legg det i `eksempler/*.ttl`,
+med navngitte instanser og `rdf:type` (eller `a`) som peker på klassene i
+`ontologi.ttl`. Ett eksempel kan vises på flere klassesider, som Besetning og Sau.
+Eksempeldata inngår ikke i den nedlastbare ontologien.
+
+Bygget lager Uten markering, Microdata, RDFa, JSON-LD, Turtle og Forenklet YAML
+fra den samme fila. Elm viser kodeeksemplene, ikke aktiv HTML. RDFa og JSON-LD
+bevarer RDF-datatypene; Microdata viser feltene som HTML, og YAML er bare
+en forenklet visning. Kjør `bun run bygg:sider` på nytt etter endringer i
+eksempeldata mens den lokale utviklingsserveren kjører.

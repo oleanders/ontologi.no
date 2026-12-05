@@ -1,9 +1,11 @@
 module Main exposing (main)
 
 import Browser
+import Dict exposing (Dict)
 import Set exposing (Set)
-import Html exposing (Html, a, h1, h2, li, main_, nav, p, text, ul)
-import Html.Attributes exposing (href)
+import Html exposing (Html, a, button, code, div, h1, h2, h3, li, main_, nav, p, pre, text, ul)
+import Html.Attributes exposing (attribute, href, type_)
+import Html.Events exposing (onClick)
 
 
 type alias Ledd =
@@ -33,17 +35,71 @@ type alias Side =
     , turtleSti : String
     , sider : List Sidelenke
     , utsagn : List Utsagn
+    , eksempler : List Eksempel
     }
 
 
-main : Program Side Side Never
+type alias Eksempel =
+    { id : String
+    , formater : List Eksempelformat
+    }
+
+
+type alias Eksempelformat =
+    { navn : String
+    , kode : String
+    }
+
+
+type alias Modell =
+    { side : Side
+    , valgteFormater : Dict String String
+    }
+
+
+type Melding
+    = VelgFormat String String
+
+
+main : Program Side Modell Melding
 main =
     Browser.element
-        { init = \side -> ( side, Cmd.none )
+        { init = \side -> ( { side = side, valgteFormater = Dict.empty }, Cmd.none )
         , view = visBegrep
-        , update = \melding _ -> never melding
+        , update =
+            \(VelgFormat id format) modell ->
+                ( { modell | valgteFormater = Dict.insert id format modell.valgteFormater }, Cmd.none )
         , subscriptions = \_ -> Sub.none
         }
+
+
+visEksempel : Dict String String -> Eksempel -> Html Melding
+visEksempel valgte { id, formater } =
+    let
+        valgt =
+            Dict.get id valgte
+                |> Maybe.withDefault (List.head formater |> Maybe.map .navn |> Maybe.withDefault "")
+
+        knapp format =
+            button
+                [ type_ "button"
+                , attribute "aria-pressed" (if format.navn == valgt then "true" else "false")
+                , onClick (VelgFormat id format.navn)
+                ]
+                [ text format.navn ]
+
+        kode =
+            List.filter (\format -> format.navn == valgt) formater
+                |> List.head
+                |> Maybe.map .kode
+                |> Maybe.withDefault ""
+    in
+    div []
+        [ h3 [] [ text ("Eksempel: " ++ id) ]
+        , div [ attribute "role" "group", attribute "aria-label" ("Velg format for " ++ id) ]
+            (List.intersperse (text " ") (List.map knapp formater))
+        , pre [] [ code [] [ text kode ] ]
+        ]
 
 
 rdfs : String
@@ -84,7 +140,7 @@ emneskjema =
     "https://ontologi.no/tema/emner"
 
 
-visEmne : (String -> Html Never) -> (String -> List String) -> Set String -> String -> Html Never
+visEmne : (String -> Html Melding) -> (String -> List String) -> Set String -> String -> Html Melding
 visEmne lenke barn forfedre iri =
     let
         nyeForfedre =
@@ -104,9 +160,12 @@ visEmne lenke barn forfedre iri =
         )
 
 
-visBegrep : Side -> Html Never
-visBegrep { iri, turtleSti, sider, utsagn } =
+visBegrep : Modell -> Html Melding
+visBegrep modell =
     let
+        { iri, turtleSti, sider, utsagn, eksempler } =
+            modell.side
+
         finnSide id =
             List.filter (\side -> side.iri == id) sider |> List.head
 
@@ -233,6 +292,15 @@ visBegrep { iri, turtleSti, sider, utsagn } =
          , p [] [ text (beskrivelse iri) ]
          ]
             ++ innhold
+            ++ (if List.isEmpty eksempler then
+                    []
+
+                else
+                    [ h2 [] [ text "Eksempler" ]
+                    , p [] [ text "Eksemplene er fiktive. Forenklet YAML viser feltene uten å bevare alle RDF-datatyper." ]
+                    ]
+                        ++ List.map (visEksempel modell.valgteFormater) eksempler
+               )
             ++ [ p [] [ text ("IRI: " ++ iri) ]
                , p []
                     [ a [ href turtleSti ] [ text "Turtle for denne siden" ]

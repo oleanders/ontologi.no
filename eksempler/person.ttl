@@ -1,0 +1,5 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+
+eks:kari a begrep:Person ;
+    begrep:fulltNavn "Kari Eksempel" .

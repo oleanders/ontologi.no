@@ -1,0 +1,12 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+eks:traktor a begrep:Traktor ;
+    begrep:merke "Massey Ferguson" ;
+    begrep:modellnavn "135" ;
+    begrep:driftstimer 742.0 ;
+    begrep:arsmodell "1972"^^xsd:gYear ;
+    begrep:brukesPaGardsbruk eks:eksempelgarden .
+
+eks:eksempelgarden a begrep:Gardsbruk .

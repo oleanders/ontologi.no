@@ -1,0 +1,11 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+eks:besetning a begrep:Besetning ;
+    begrep:harSau eks:ulla .
+
+eks:ulla a begrep:Sau ;
+    begrep:sauenavn "Ulla" ;
+    begrep:fodselsdatoForSau "2025-04-12"^^xsd:date ;
+    begrep:sauerase "Gammalnorsk spælsau" .

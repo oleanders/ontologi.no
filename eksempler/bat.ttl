@@ -1,0 +1,7 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+eks:bat a begrep:Bat ;
+    begrep:modellnavn "Eksempelsnekke" ;
+    begrep:arsmodell "1987"^^xsd:gYear .

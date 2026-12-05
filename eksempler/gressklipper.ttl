@@ -1,0 +1,6 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+
+eks:gressklipper a begrep:Gressklipper ;
+    begrep:merke "Husqvarna" ;
+    begrep:modellnavn "R 216T AWD" .
