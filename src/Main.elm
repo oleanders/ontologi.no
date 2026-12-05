@@ -179,6 +179,33 @@ visBegrep { iri, turtleSti, sider, utsagn } =
             List.map (\id -> li [] [ lenke id ]) utenEmne
                 ++ List.map (visEmne lenke barn Set.empty) (objekter (skos ++ "hasTopConcept") emneskjema)
 
+        underklasse =
+            rdfs ++ "subClassOf"
+
+        foreldre besokt id =
+            if Set.member id besokt then
+                besokt
+
+            else
+                List.foldl (\forelder sett -> foreldre sett forelder)
+                    (Set.insert id besokt)
+                    (objekter underklasse id)
+
+        visEgenskap id =
+            li [] [ text (navn id ++ ": " ++ beskrivelse id) ]
+
+        direkteEgenskaper =
+            innkommende (rdfs ++ "domain") iri
+
+        arvedeEgenskaper =
+            foreldre Set.empty iri
+                |> Set.remove iri
+                |> Set.toList
+                |> List.concatMap (innkommende (rdfs ++ "domain"))
+                |> Set.fromList
+                |> Set.toList
+                |> List.filter (\id -> not (List.member id direkteEgenskaper))
+
         innhold =
             if erEmne iri then
                 [ h2 [] [ text "Underemner og begreper" ]
@@ -186,13 +213,19 @@ visBegrep { iri, turtleSti, sider, utsagn } =
                 ]
 
             else
-                [ h2 [] [ text "Egenskaper" ]
-                , ul []
-                    (List.map
-                        (\id -> li [] [ text (navn id ++ ": " ++ beskrivelse id) ])
-                        (innkommende (rdfs ++ "domain") iri)
-                    )
-                ]
+                (List.map (\id -> p [] [ text "Underklasse av: ", lenke id ]) (objekter underklasse iri)
+                    ++ [ h2 [] [ text "Egenskaper" ]
+                       , ul [] (List.map visEgenskap direkteEgenskaper)
+                       ]
+                    ++ (if List.isEmpty arvedeEgenskaper then
+                            []
+
+                        else
+                            [ h2 [] [ text "Arvede egenskaper" ]
+                            , ul [] (List.map visEgenskap arvedeEgenskaper)
+                            ]
+                       )
+                )
     in
     main_ []
         ([ nav [] [ ul [] meny ]

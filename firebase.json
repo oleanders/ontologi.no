@@ -10,7 +10,19 @@
       { "source": "/begrep/Besetning", "destination": "/begrep/besetning", "type": 302 },
       { "source": "/begrep/Besetning.ttl", "destination": "/begrep/besetning.ttl", "type": 302 },
       { "source": "/begrep/Sau", "destination": "/begrep/sau", "type": 302 },
-      { "source": "/begrep/Sau.ttl", "destination": "/begrep/sau.ttl", "type": 302 }
+      { "source": "/begrep/Sau.ttl", "destination": "/begrep/sau.ttl", "type": 302 },
+      { "source": "/begrep/Eiendel", "destination": "/begrep/eiendel", "type": 302 },
+      { "source": "/begrep/Eiendel.ttl", "destination": "/begrep/eiendel.ttl", "type": 302 },
+      { "source": "/begrep/Traktor", "destination": "/begrep/traktor", "type": 302 },
+      { "source": "/begrep/Traktor.ttl", "destination": "/begrep/traktor.ttl", "type": 302 },
+      { "source": "/begrep/Gressklipper", "destination": "/begrep/gressklipper", "type": 302 },
+      { "source": "/begrep/Gressklipper.ttl", "destination": "/begrep/gressklipper.ttl", "type": 302 },
+      { "source": "/begrep/Bil", "destination": "/begrep/bil", "type": 302 },
+      { "source": "/begrep/Bil.ttl", "destination": "/begrep/bil.ttl", "type": 302 },
+      { "source": "/begrep/Bat", "destination": "/begrep/bat", "type": 302 },
+      { "source": "/begrep/Bat.ttl", "destination": "/begrep/bat.ttl", "type": 302 },
+      { "source": "/begrep/Gardsbruk", "destination": "/begrep/gardsbruk", "type": 302 },
+      { "source": "/begrep/Gardsbruk.ttl", "destination": "/begrep/gardsbruk.ttl", "type": 302 }
     ],
     "headers": [
       {

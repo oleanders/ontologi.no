@@ -24,6 +24,14 @@ Besetningen har sauer. Navn, opprinnelsesmerke, kjønn, fødselsdato og rase bes
 elm-watch bygger på nytt ved Elm-endringer. Etter endringer i Turtle kjører du
 `bun run bygg:sider` i en annen terminal og laster siden på nytt.
 
+## Eiendeler
+
+`Traktor`, `Gressklipper`, `Bil` og `Bat` er underklasser av `Eiendel`.
+De deler blant annet merke, modellnavn, årsmodell og serienummer; Elm viser også arvede egenskaper.
+`brukesPaGardsbruk` og `eiesAvPerson` beskriver henholdsvis bruk og eierskap.
+Emnene Landbruk og Private eiendeler organiserer menyen, ikke regnskap eller juridisk eierskap.
+Modellen inneholder ingen oppføringer for konkrete eiendeler.
+
 ## Firebase Hosting
 
 ```sh

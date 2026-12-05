@@ -23,21 +23,32 @@ const skos = "http://www.w3.org/2004/02/skos/core#";
 const dcterms = "http://purl.org/dc/terms/";
 const tema = "https://ontologi.no/tema/";
 const rdfType = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+const klasser = new Set(tripler.filter(({ subject, predicate, object }) =>
+  subject.termType === "NamedNode" && subject.value.startsWith(begrep) &&
+  predicate.value === rdfType && object.value === "http://www.w3.org/2002/07/owl#Class"
+).map(({ subject }) => subject.value));
+
 const emner = new Set(tripler.filter(({ subject, predicate, object }) =>
   subject.termType === "NamedNode" && subject.value.startsWith(tema) &&
   predicate.value === rdfType && object.value === skos + "Concept"
 ).map(({ subject }) => subject.value));
 
 const sider = [
-  ...["Person", "Besetning", "Sau"].map((klasse) => ({
-    iri: begrep + klasse, sti: "/begrep/" + klasse.toLowerCase(), erEmne: false,
-  })),
+  ...[...klasser].map((iri) => {
+    const id = iri.slice(begrep.length);
+    if (!/^[A-Z][A-Za-z0-9]*$/.test(id)) throw new Error(`Ugyldig klasse-ID: ${iri}`);
+    return { iri, sti: "/begrep/" + id.toLowerCase(), erEmne: false };
+  }),
   ...[...emner].map((iri) => {
     const slug = iri.slice(tema.length);
     if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) throw new Error(`Ugyldig emne-ID: ${iri}`);
     return { iri, sti: "/tema/" + slug, erEmne: true };
   }),
 ];
+
+if (new Set(sider.map(({ sti }) => sti)).size !== sider.length) {
+  throw new Error("To begreper gir samme nettadresse.");
+}
 
 for (const { iri, sti, erEmne } of sider) {
   const turtleSti = sti + ".ttl";

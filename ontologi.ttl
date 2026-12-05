@@ -24,7 +24,7 @@ begrep:fulltNavn a owl:DatatypeProperty ;
 
 tema:emner a skos:ConceptScheme ;
     skos:prefLabel "Emner"@nb ;
-    skos:hasTopConcept tema:landbruk .
+    skos:hasTopConcept tema:landbruk, tema:private-eiendeler .
 
 tema:landbruk a skos:Concept ;
     skos:prefLabel "Landbruk"@nb ;
@@ -82,3 +82,103 @@ begrep:sauerase a owl:DatatypeProperty ;
     rdfs:comment "Rasen sauen er registrert med."@nb ;
     rdfs:domain begrep:Sau ;
     rdfs:range xsd:string .
+
+# Eiendeler og bruk
+
+tema:private-eiendeler a skos:Concept ;
+    skos:prefLabel "Private eiendeler"@nb ;
+    skos:definition "Tema for eiendeler som privatpersoner typisk eier eller bruker."@nb ;
+    skos:inScheme tema:emner .
+
+begrep:Eiendel a owl:Class ;
+    rdfs:label "Eiendel"@nb ;
+    rdfs:comment "En fysisk ting som kan eies og beskrives enkeltvis."@nb .
+
+begrep:Traktor a owl:Class ;
+    rdfs:label "Traktor"@nb ;
+    rdfs:comment "En motorisert trekkmaskin som blant annet brukes i landbruket."@nb ;
+    rdfs:subClassOf begrep:Eiendel ;
+    dcterms:subject tema:landbruk .
+
+begrep:Gressklipper a owl:Class ;
+    rdfs:label "Gressklipper"@nb ;
+    rdfs:comment "En maskin som brukes til å klippe gress."@nb ;
+    rdfs:subClassOf begrep:Eiendel ;
+    dcterms:subject tema:landbruk, tema:private-eiendeler .
+
+begrep:Bil a owl:Class ;
+    rdfs:label "Bil"@nb ;
+    rdfs:comment "Et motorisert kjøretøy beregnet på kjøring på vei."@nb ;
+    rdfs:subClassOf begrep:Eiendel ;
+    dcterms:subject tema:private-eiendeler .
+
+begrep:Bat a owl:Class ;
+    rdfs:label "Båt"@nb ;
+    rdfs:comment "Et fartøy som brukes på vann."@nb ;
+    rdfs:subClassOf begrep:Eiendel ;
+    dcterms:subject tema:private-eiendeler .
+
+begrep:Gardsbruk a owl:Class ;
+    rdfs:label "Gårdsbruk"@nb ;
+    rdfs:comment "En driftsenhet der det drives landbruk."@nb ;
+    dcterms:subject tema:landbruk .
+
+begrep:merke a owl:DatatypeProperty ;
+    rdfs:label "Merke"@nb ;
+    rdfs:comment "Merket eiendelen er solgt under."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range xsd:string .
+
+begrep:modellnavn a owl:DatatypeProperty ;
+    rdfs:label "Modellnavn"@nb ;
+    rdfs:comment "Navnet eller betegnelsen produsenten bruker om modellen."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range xsd:string .
+
+begrep:arsmodell a owl:DatatypeProperty ;
+    rdfs:label "Årsmodell"@nb ;
+    rdfs:comment "Modellåret produsenten oppgir for eiendelen."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range xsd:gYear .
+
+begrep:serienummer a owl:DatatypeProperty ;
+    rdfs:label "Serienummer"@nb ;
+    rdfs:comment "Produsentens serienummer for den enkelte eiendelen."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range xsd:string .
+
+begrep:registreringsnummer a owl:DatatypeProperty ;
+    rdfs:label "Registreringsnummer"@nb ;
+    rdfs:comment "Nummeret eiendelen er registrert med, der det finnes."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range xsd:string .
+
+begrep:driftstimer a owl:DatatypeProperty ;
+    rdfs:label "Driftstimer"@nb ;
+    rdfs:comment "Samlet driftstid avlest på timetelleren, oppgitt i timer."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range xsd:decimal .
+
+begrep:kilometerstand a owl:DatatypeProperty ;
+    rdfs:label "Kilometerstand"@nb ;
+    rdfs:comment "Bilens avleste kjørelengde, oppgitt i kilometer."@nb ;
+    rdfs:domain begrep:Bil ;
+    rdfs:range xsd:decimal .
+
+begrep:skrognummer a owl:DatatypeProperty ;
+    rdfs:label "Skrognummer"@nb ;
+    rdfs:comment "Identifikasjonsnummeret på båtens skrog."@nb ;
+    rdfs:domain begrep:Bat ;
+    rdfs:range xsd:string .
+
+begrep:brukesPaGardsbruk a owl:ObjectProperty ;
+    rdfs:label "Brukes på gårdsbruk"@nb ;
+    rdfs:comment "Et gårdsbruk der eiendelen brukes, uavhengig av hvem som eier den."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range begrep:Gardsbruk .
+
+begrep:eiesAvPerson a owl:ObjectProperty ;
+    rdfs:label "Eies av person"@nb ;
+    rdfs:comment "En person som eier hele eller deler av eiendelen."@nb ;
+    rdfs:domain begrep:Eiendel ;
+    rdfs:range begrep:Person .
