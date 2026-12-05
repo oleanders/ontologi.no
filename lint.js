@@ -22,14 +22,16 @@ if (!begreper.size) feil.push("Ingen lokale klasser eller egenskaper funnet.");
 for (const iri of begreper) {
   const navn = iri.slice(lokaleBegreper.length);
   const erKlasse = graf.countQuads(iri, rdf + "type", owl + "Class", null) > 0;
-  const erDatatypeegenskap = graf.countQuads(iri, rdf + "type", owl + "DatatypeProperty", null) > 0;
+  const egenskapstype = ["DatatypeProperty", "ObjectProperty"].find((type) =>
+    graf.countQuads(iri, rdf + "type", owl + type, null) > 0
+  );
   if (erKlasse && !/^[A-Z][A-Za-z0-9]*$/.test(navn)) {
     feil.push(`${iri}: owl:Class skal bruke PascalCase, f.eks. TestTest.`);
   }
-  if (erDatatypeegenskap && !/^[a-z][A-Za-z0-9]*$/.test(navn)) {
-    feil.push(`${iri}: owl:DatatypeProperty skal bruke lowerCamelCase, f.eks. testTest.`);
+  if (egenskapstype && !/^[a-z][A-Za-z0-9]*$/.test(navn)) {
+    feil.push(`${iri}: owl:${egenskapstype} skal bruke lowerCamelCase, f.eks. testTest.`);
   }
-  if (!erKlasse && !erDatatypeegenskap && !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(navn)) {
+  if (!erKlasse && !egenskapstype && !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(navn)) {
     feil.push(`${iri}: Bruk små ASCII-bokstaver, eventuelt tall og bindestrek i ID-en.`);
   }
   for (const egenskap of ["label", "comment"]) {

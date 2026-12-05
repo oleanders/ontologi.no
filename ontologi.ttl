@@ -47,7 +47,7 @@ begrep:Sau a owl:Class ;
     dcterms:subject tema:sauehold ;
     rdfs:comment "Ett enkelt dyr av arten sau."@nb .
 
-begrep:har-sau a owl:ObjectProperty ;
+begrep:harSau a owl:ObjectProperty ;
     rdfs:label "Har sau"@nb ;
     rdfs:comment "En sau som inngår i besetningen."@nb ;
     rdfs:domain begrep:Besetning ;

@@ -45,8 +45,8 @@ Kjør `bun run lint`. Sjekken leser Turtle, og kontrollerer lokale klasser og
 egenskaper under `https://ontologi.no/begrep/`:
 
 - `owl:Class` bruker PascalCase, som `Besetning` eller `TestTest`.
-- `owl:DatatypeProperty` bruker lowerCamelCase, som `fulltNavn` eller `testTest`.
-- Andre typer beholder små bokstaver og kan bruke bindestrek, som `har-sau`.
+- `owl:DatatypeProperty` og `owl:ObjectProperty` bruker lowerCamelCase, som `fulltNavn` og `harSau`.
+- Andre typer som lint sjekker, beholder små bokstaver og kan bruke bindestrek.
 - ID-er bruker ASCII-bokstaver og kan inneholde tall.
 - `rdfs:label` og `rdfs:comment` må ha ikke-tom tekst på bokmål (`@nb`).
 
