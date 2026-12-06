@@ -1,7 +1,7 @@
 PREFIX begrep: <https://ontologi.no/begrep/>
 
-# Bruk sammen med vedlikehold.ttl. Beregn forskjellen for hver senere
-# avlesning av samme teller på samme eiendel, uten å blande enheter.
+# Bruk med vedlikehold.ttl eller batmotor.ttl. Sammenlign samme eiendel
+# og målefelt. Eksemplet forutsetter at telleren ikke er byttet eller nullstilt.
 SELECT ?eiendel ?service ?servicedato ?avlestTidspunkt ?forskjell ?enhet
 WHERE {
   VALUES (?målefelt ?enhet) {
@@ -11,17 +11,15 @@ WHERE {
 
   ?service a begrep:Service ;
     begrep:servicePaEiendel ?eiendel ;
-    begrep:servicedato ?servicedato ;
-    begrep:harServiceavlesning ?vedService .
+    begrep:servicedato ?servicedato .
 
-  ?vedService begrep:avlesningForEiendel ?eiendel ;
-    begrep:malerreferanse ?måler ;
+  ?vedService begrep:avlestVedService ?service ;
+    begrep:avlesningForEiendel ?eiendel ;
     begrep:avlestTidspunkt ?servicetid ;
     ?målefelt ?før .
 
   ?avlesning a begrep:Maleravlesning ;
     begrep:avlesningForEiendel ?eiendel ;
-    begrep:malerreferanse ?måler ;
     begrep:avlestTidspunkt ?avlestTidspunkt ;
     ?målefelt ?etter .
 

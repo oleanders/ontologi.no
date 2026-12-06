@@ -1,0 +1,25 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Motoren er nå montert på jolla. Motorens ID endres ikke hvis den flyttes.
+eks:jolle a begrep:Bat ;
+    begrep:harBatmotor eks:pahengsmotor .
+
+eks:pahengsmotor a begrep:Batmotor .
+
+eks:service-pa-motor a begrep:Service ;
+    begrep:servicePaEiendel eks:pahengsmotor ;
+    begrep:servicedato "2026-05-20"^^xsd:date ;
+    begrep:servicearbeid "Byttet girolje", "Kontrollerte impelleren" .
+
+eks:motor-120 a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel eks:pahengsmotor ;
+    begrep:avlestTidspunkt "2026-05-20T12:00:00+02:00"^^xsd:dateTime ;
+    begrep:avlesteDriftstimer 120.0 ;
+    begrep:avlestVedService eks:service-pa-motor .
+
+eks:motor-135 a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel eks:pahengsmotor ;
+    begrep:avlestTidspunkt "2026-06-18T16:00:00+02:00"^^xsd:dateTime ;
+    begrep:avlesteDriftstimer 135.0 .
