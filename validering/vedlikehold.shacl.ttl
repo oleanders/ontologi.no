@@ -1,9 +1,9 @@
 @prefix begrep: <https://ontologi.no/begrep/> .
-@prefix form: <https://ontologi.no/form/> .
+@prefix validering: <https://ontologi.no/validering/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-form:Service a sh:NodeShape ;
+validering:Service a sh:NodeShape ;
     sh:targetClass begrep:Service ;
     sh:property [ sh:path begrep:servicePaEiendel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class begrep:Eiendel ] ;
     sh:property [ sh:path begrep:servicedato ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
@@ -15,7 +15,7 @@ form:Service a sh:NodeShape ;
         sh:message "En service kan ha høyst én avlesning."@nb
     ] .
 
-form:Maleravlesning a sh:NodeShape ;
+validering:Maleravlesning a sh:NodeShape ;
     sh:targetClass begrep:Maleravlesning ;
     sh:property [ sh:path begrep:avlesningForEiendel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class begrep:Eiendel ] ;
     sh:property [ sh:path begrep:avlestTidspunkt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
@@ -35,7 +35,7 @@ form:Maleravlesning a sh:NodeShape ;
         ] ]
     ) .
 
-form:Batmotor a sh:NodeShape ;
+validering:Batmotor a sh:NodeShape ;
     sh:targetClass begrep:Batmotor ;
     sh:property [
         sh:path [ sh:inversePath begrep:harBatmotor ] ;
