@@ -1,0 +1,43 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Alle eiendeler, datoer og avlesninger i eksemplet er fiktive.
+eks:eksempeltraktor a begrep:Traktor .
+eks:eksempelbil a begrep:Bil .
+
+eks:traktorservice a begrep:Service ;
+    begrep:servicePaEiendel eks:eksempeltraktor ;
+    begrep:servicedato "2026-05-10"^^xsd:date ;
+    begrep:servicearbeid "Byttet motorolje og oljefilter" ;
+    begrep:harServiceavlesning eks:traktor-730 .
+
+eks:traktor-730 a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel eks:eksempeltraktor ;
+    begrep:avlestTidspunkt "2026-05-10T12:00:00+02:00"^^xsd:dateTime ;
+    begrep:malerreferanse "timeteller-1" ;
+    begrep:avlesteDriftstimer 730.0 .
+
+eks:traktor-742 a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel eks:eksempeltraktor ;
+    begrep:avlestTidspunkt "2026-06-18T15:30:00+02:00"^^xsd:dateTime ;
+    begrep:malerreferanse "timeteller-1" ;
+    begrep:avlesteDriftstimer 742.0 .
+
+eks:bilservice a begrep:Service ;
+    begrep:servicePaEiendel eks:eksempelbil ;
+    begrep:servicedato "2026-05-05"^^xsd:date ;
+    begrep:servicearbeid "Byttet motorolje og luftfilter" ;
+    begrep:harServiceavlesning eks:bil-68000 .
+
+eks:bil-68000 a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel eks:eksempelbil ;
+    begrep:avlestTidspunkt "2026-05-05T11:00:00+02:00"^^xsd:dateTime ;
+    begrep:malerreferanse "kilometerteller-1" ;
+    begrep:avlestKilometerstand 68000.0 .
+
+eks:bil-69300 a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel eks:eksempelbil ;
+    begrep:avlestTidspunkt "2026-06-18T09:00:00+02:00"^^xsd:dateTime ;
+    begrep:malerreferanse "kilometerteller-1" ;
+    begrep:avlestKilometerstand 69300.0 .

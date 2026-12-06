@@ -182,3 +182,69 @@ begrep:eiesAvPerson a owl:ObjectProperty ;
     rdfs:comment "En person som eier hele eller deler av eiendelen."@nb ;
     rdfs:domain begrep:Eiendel ;
     rdfs:range begrep:Person .
+
+# Vedlikehold
+
+begrep:Service a owl:Class ;
+    rdfs:label "Service"@nb ;
+    rdfs:comment "En utført vedlikeholdsjobb på en eiendel, for eksempel et oljeskift."@nb ;
+    dcterms:subject tema:landbruk, tema:private-eiendeler .
+
+begrep:Maleravlesning a owl:Class ;
+    rdfs:label "Måleravlesning"@nb ;
+    rdfs:comment "En avlesning av en teller på en eiendel på et bestemt tidspunkt."@nb ;
+    dcterms:subject tema:landbruk, tema:private-eiendeler .
+
+begrep:servicePaEiendel a owl:ObjectProperty ;
+    rdfs:label "Service på eiendel"@nb ;
+    rdfs:comment "Eiendelen det ble utført service på."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range begrep:Eiendel .
+
+begrep:servicedato a owl:DatatypeProperty ;
+    rdfs:label "Servicedato"@nb ;
+    rdfs:comment "Datoen servicen ble utført, ikke datoen den ble registrert."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range xsd:date .
+
+begrep:servicearbeid a owl:DatatypeProperty ;
+    rdfs:label "Utført arbeid"@nb ;
+    rdfs:comment "Kort beskrivelse av hva som ble gjort under servicen."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range xsd:string .
+
+begrep:harServiceavlesning a owl:ObjectProperty ;
+    rdfs:label "Har serviceavlesning"@nb ;
+    rdfs:comment "En måleravlesning som ble gjort på eiendelen i forbindelse med servicen."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range begrep:Maleravlesning .
+
+begrep:avlesningForEiendel a owl:ObjectProperty ;
+    rdfs:label "Avlesning for eiendel"@nb ;
+    rdfs:comment "Eiendelen som måleravlesningen gjelder."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range begrep:Eiendel .
+
+begrep:avlestTidspunkt a owl:DatatypeProperty ;
+    rdfs:label "Avlest tidspunkt"@nb ;
+    rdfs:comment "Tidspunktet da telleren ble avlest, ikke da avlesningen ble ført inn."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:dateTime .
+
+begrep:malerreferanse a owl:DatatypeProperty ;
+    rdfs:label "Målerreferanse"@nb ;
+    rdfs:comment "En stabil identifikator for telleren på eiendelen. Bruk ny referanse ved bytte eller nullstilling, slik at avlesninger ikke sammenlignes på tvers."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:string .
+
+begrep:avlesteDriftstimer a owl:DatatypeProperty ;
+    rdfs:label "Avleste driftstimer"@nb ;
+    rdfs:comment "Samlet driftstid på timetelleren ved avlesningen, oppgitt i timer."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:decimal .
+
+begrep:avlestKilometerstand a owl:DatatypeProperty ;
+    rdfs:label "Avlest kilometerstand"@nb ;
+    rdfs:comment "Samlet kjørelengde på telleren ved avlesningen, oppgitt i kilometer."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:decimal .
