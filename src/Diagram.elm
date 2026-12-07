@@ -37,7 +37,11 @@ view begreper relasjoner =
                     ( boksbredde + 100, 200 )
 
                 else if antall == 2 then
-                    ( 3 * boksbredde + 240, 230 )
+                    let
+                        lengsteEtikett =
+                            List.maximum (List.map (.navn >> String.length) relasjoner) |> Maybe.withDefault 0
+                    in
+                    ( 2 * boksbredde + 72 + max 100 (46 + 8 * toFloat lengsteEtikett), 160 )
 
                 else
                     ( max 640 (toFloat antall * boksbredde / 1.5 + 80)
@@ -72,7 +76,7 @@ view begreper relasjoner =
                     kanter
 
             tegnKant indeks antallKanter ( ( navn, _, _ ), ( start, slutt ) ) =
-                tegnPil boksbredde (toFloat indeks - toFloat (antallKanter - 1) / 2) navn start slutt
+                tegnPil (antall <= 2 && antallKanter == 1) boksbredde (toFloat indeks - toFloat (antallKanter - 1) / 2) navn start slutt
 
             piler =
                 Dict.values parallelle
@@ -87,7 +91,7 @@ view begreper relasjoner =
         in
         Html.div []
             [ Html.div
-                [ H.style "overflow-x" "auto"
+                [ H.classList [ ( "begrepsdiagram", True ), ( "begrepsdiagram-par", antall == 2 ) ]
                 , H.tabindex 0
                 , H.attribute "role" "region"
                 , H.attribute "aria-label" "Begrepsdiagram"
@@ -116,8 +120,21 @@ view begreper relasjoner =
 
 plasser : Float -> Float -> Float -> Int -> Int -> Punkt
 plasser bredde hoyde boksbredde antall i =
-    if antall <= 2 then
-        ( bredde * toFloat (i + 1) / toFloat (antall + 1), hoyde * 0.55 )
+    if antall == 1 then
+        ( bredde / 2, hoyde * 0.55 )
+
+    else if antall == 2 then
+        let
+            marg =
+                boksbredde / 2 + 36
+        in
+        ( if i == 0 then
+            marg
+
+          else
+            bredde - marg
+        , hoyde * 0.55
+        )
 
     else
         let
@@ -132,7 +149,8 @@ plasser bredde hoyde boksbredde antall i =
 tegnBegrep : Float -> ( Begrep, Punkt ) -> Svg msg
 tegnBegrep bredde ( begrep, ( x, y ) ) =
     Svg.a
-        [ H.attribute "href" begrep.sti
+        [ A.class "diagram-node"
+        , H.attribute "href" begrep.sti
         , A.xlinkHref begrep.sti
         , H.attribute "aria-label" begrep.navn
         , H.tabindex 0
@@ -142,17 +160,15 @@ tegnBegrep bredde ( begrep, ( x, y ) ) =
             , A.y (tall (y - 20))
             , A.width (tall bredde)
             , A.height "40"
-            , A.rx "7"
-            , A.fill "#eff6ff"
-            , A.stroke "#315b87"
+            , A.rx "1"
             ]
             []
         , Svg.text_
             [ A.x (tall x)
             , A.y (tall (y + 5))
             , A.textAnchor "middle"
-            , A.fill "#153859"
-            , A.fontWeight "600"
+            , A.fill "#191716"
+            , A.fontWeight "700"
             , A.fontSize "14"
             ]
             [ Svg.text begrep.navn ]
@@ -171,12 +187,12 @@ pilspiss =
             , A.markerHeight "7"
             , A.orient "auto"
             ]
-            [ Svg.path [ A.d "M 0 0 L 10 5 L 0 10 Z", A.fill "#475569" ] [] ]
+            [ Svg.path [ A.d "M 0 0 L 10 5 L 0 10 Z", A.fill "#191716" ] [] ]
         ]
 
 
-tegnPil : Float -> Float -> String -> Punkt -> Punkt -> Svg msg
-tegnPil boksbredde parallell navn ( ( x1, y1 ) as fra ) ( ( x2, y2 ) as til ) =
+tegnPil : Bool -> Float -> Float -> String -> Punkt -> Punkt -> Svg msg
+tegnPil visBoble boksbredde parallell navn ( ( x1, y1 ) as fra ) ( ( x2, y2 ) as til ) =
     let
         ( bane, ( etikettX, etikettY ) ) =
             if fra == til then
@@ -229,29 +245,63 @@ tegnPil boksbredde parallell navn ( ( x1, y1 ) as fra ) ( ( x2, y2 ) as til ) =
                   , (Tuple.second start + 2 * cy + Tuple.second slutt) / 4
                   )
                 )
+
+        boble =
+            if visBoble then
+                let
+                    halvBredde =
+                        11 + 4 * toFloat (String.length navn)
+
+                    venstre =
+                        etikettX - halvBredde
+
+                    hoyre =
+                        etikettX + halvBredde
+
+                    topp =
+                        etikettY - 27
+
+                    bunn =
+                        etikettY - 4
+                in
+                [ Svg.path
+                    [ A.class "diagram-boble"
+                    , A.d
+                        ("M " ++ punkt ( venstre, topp )
+                            ++ " H " ++ tall hoyre
+                            ++ " V " ++ tall bunn
+                            ++ " H " ++ tall (etikettX + 6)
+                            ++ " L " ++ punkt ( etikettX - 1, bunn + 7 )
+                            ++ " V " ++ tall bunn
+                            ++ " H " ++ tall venstre ++ " Z"
+                        )
+                    ]
+                    []
+                ]
+
+            else
+                []
     in
     Svg.g [ H.attribute "aria-hidden" "true" ]
-        [ Svg.path
+        ([ Svg.path
             [ A.d bane
             , A.fill "none"
-            , A.stroke "#475569"
-            , A.strokeWidth "1.4"
+            , A.stroke "#191716"
+            , A.strokeWidth "2.2"
             , A.markerEnd "url(#tema-pilspiss)"
             ]
             []
-        , Svg.text_
-            [ A.x (tall etikettX)
-            , A.y (tall (etikettY - 5))
-            , A.textAnchor "middle"
-            , A.fontSize "12"
-            , A.fill "#1e293b"
-            , A.stroke "white"
-            , A.strokeWidth "5"
-            , A.strokeLinejoin "round"
-            , H.attribute "paint-order" "stroke"
-            ]
-            [ Svg.text navn ]
-        ]
+         ]
+            ++ boble
+            ++ [ Svg.text_
+                    [ A.class "diagram-etikett"
+                    , A.x (tall etikettX)
+                    , A.y (tall (etikettY - 10))
+                    , A.textAnchor "middle"
+                    ]
+                    [ Svg.text navn ]
+               ]
+        )
 
 
 bokskant : Float -> Punkt -> Punkt -> Punkt

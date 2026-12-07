@@ -60,7 +60,7 @@ forside graf =
             List.sortBy (Rdf.navn graf)
 
         gruppe overskrift barn =
-            Html.section []
+            Html.section [ Html.Attributes.class "temarute" ]
                 [ h2 [] [ overskrift ]
                 , ul [] (List.map (\id -> li [] [ lenke graf id ]) (sorter barn))
                 ]
@@ -72,7 +72,7 @@ forside graf =
             Rdf.utenEmne graf sider
     in
     main_ []
-        ([ nav [] [ a [ href "/" ] [ text "Min ontologi" ], a [ href "/sparql" ] [ text "SPARQL" ] ]
+        ([ nav [] [ a [ href "/" ] [ text "Temaoversikt" ], a [ href "/sparql" ] [ text "SPARQL" ] ]
          , h1 [] [ text "Temaoversikt" ]
          ]
             ++ List.map (\id -> gruppe (lenke graf id) (Rdf.emneBarn graf id)) temaer
@@ -158,8 +158,17 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
     in
     main_ []
         ([ nav []
-            [ a [ href "/" ] [ text "Min ontologi" ]
+            [ a [ href "/" ] [ text "Temaoversikt" ]
             , details [] [ summary [] [ text "Meny" ], ul [] meny ]
+            ]
+         , p [ Html.Attributes.class "seriemerke" ]
+            [ text
+                (if erEmne then
+                    "Tema"
+
+                 else
+                    "Begrep"
+                )
             ]
          , h1 [] [ text (Rdf.navn graf iri) ]
          , p [] [ text (Rdf.beskrivelse graf iri) ]
