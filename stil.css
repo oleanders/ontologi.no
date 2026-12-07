@@ -64,18 +64,24 @@ body {
 .toppfelt-innhold { padding-block: clamp(1.6rem, 4vw, 3.3rem) clamp(1.15rem, 3vw, 2.1rem); }
 .ordmerke {
   display: inline-block;
-  color: var(--blekk);
+  color: #f34430;
   text-decoration: none;
   white-space: nowrap;
-  font: clamp(2rem, 9vw, 7.5rem)/.95 var(--display);
-  letter-spacing: .04em;
+  font: clamp(2.2rem, 11.5vw, 9rem)/.92 var(--display);
+  letter-spacing: .042em;
   paint-order: stroke fill;
-  -webkit-text-stroke: .05em var(--rute);
-  text-shadow: .045em .07em var(--blekk);
-  transform: rotate(-3deg) skewX(-3deg);
-  transform-origin: left center;
+  -webkit-text-stroke: .105em var(--blekk);
+  text-shadow: .025em .045em var(--blekk), .05em .09em var(--blekk), .075em .125em var(--blekk);
+  filter: drop-shadow(0 2px 0 var(--rute));
+  transform: rotate(-5deg) skewX(-4deg);
+  transform-origin: .1em 65%;
+  margin: .14em 0 .13em;
 }
-.ordmerke span { color: var(--rod); }
+.ordmerke span { color: var(--rute); }
+@media (forced-colors: active) {
+  .ordmerke { color: LinkText; -webkit-text-stroke: 0; text-shadow: none; filter: none; }
+  .ordmerke span { color: inherit; }
+}
 .toppfelt p, .seriemerke {
   width: fit-content;
   background: var(--blekk);
