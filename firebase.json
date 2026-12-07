@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "target": "ontologi-no",
     "public": "dist",
     "cleanUrls": true,
     "trailingSlash": false,

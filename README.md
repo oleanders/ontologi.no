@@ -44,9 +44,13 @@ OWL-klassens IRI kan åpnes i nettleseren: `https://ontologi.no/begrep/Besetning
 RDF-utdraget bruker fortsatt IRI-en med stor forbokstav.
 Legg til `.ttl` for RDF-utdraget for et begrep eller emne. Hele modellen ligger på `/ontologi.ttl`.
 
-Når du har valgt et Firebase-prosjekt og vil publisere, kan du kjøre
-`bunx firebase-tools deploy --only hosting --project PROSJEKT_ID`.
-Nettstedet er ikke publisert, og det er ikke valgt et produksjonsprosjekt i repoet.
+GitHub Actions publiserer til Hosting-siden `ontologi-no` i Firebase-prosjektet `eidjord`.
+PR-er fra grener i repoet får en forhåndsvisning i kanalen `pr-<nummer>`.
+Hver oppdatering fornyer lenken i sju dager. Lenken ligger i sammendraget for Actions-kjøringen.
+Fork- og Dependabot-PR-er kjører bygg og tester uten publisering.
+Etter godkjente sjekker på en push til `main`, også etter merge, publiseres
+siden på [ontologi-no.web.app](https://ontologi-no.web.app).
+Publiseringen bruker repository-secretet `GCP_SA_KEY_EIDJORD`.
 
 ## Sjekk ontologien
 
