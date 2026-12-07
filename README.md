@@ -15,7 +15,8 @@ bun install
 bun run dev
 ```
 
-Åpne [Person](http://127.0.0.1:5005/begrep/person) eller Landbruk / Sauehold:
+Åpne [forsiden](http://127.0.0.1:5005/) for å se alle begrepene gruppert etter tema.
+Du kan også gå direkte til [Person](http://127.0.0.1:5005/begrep/person) eller Landbruk / Sauehold:
 [Besetning](http://127.0.0.1:5005/begrep/besetning) og [Sau](http://127.0.0.1:5005/begrep/sau).
 Emnemenyen bygges fra `skos:hasTopConcept`, `skos:broader` og `dcterms:subject` i Turtle.
 [Landbruk](http://127.0.0.1:5005/tema/landbruk) og [Sauehold](http://127.0.0.1:5005/tema/sauehold)
@@ -43,9 +44,13 @@ OWL-klassens IRI kan åpnes i nettleseren: `https://ontologi.no/begrep/Besetning
 RDF-utdraget bruker fortsatt IRI-en med stor forbokstav.
 Legg til `.ttl` for RDF-utdraget for et begrep eller emne. Hele modellen ligger på `/ontologi.ttl`.
 
-Når du har valgt et Firebase-prosjekt og vil publisere, kan du kjøre
-`bunx firebase-tools deploy --only hosting --project PROSJEKT_ID`.
-Nettstedet er ikke publisert, og det er ikke valgt et produksjonsprosjekt i repoet.
+GitHub Actions publiserer til Hosting-siden `ontologi-no` i Firebase-prosjektet `eidjord`.
+PR-er fra grener i repoet får en forhåndsvisning i kanalen `pr-<nummer>`.
+Hver oppdatering fornyer lenken i sju dager. Lenken ligger i sammendraget for Actions-kjøringen.
+Fork- og Dependabot-PR-er kjører bygg og tester uten publisering.
+Etter godkjente sjekker på en push til `main`, også etter merge, publiseres
+siden på [ontologi-no.web.app](https://ontologi-no.web.app).
+Publiseringen bruker repository-secretet `GCP_SA_KEY_EIDJORD`.
 
 ## Sjekk ontologien
 
@@ -63,6 +68,10 @@ gjør ikke OWL-inferens og validerer ikke instansdata med SHACL.
 
 ## Eksempler
 
+Hver klasseside har en egen seksjon «Klassedefinisjon» med OpenAPI, LinkML, JSON Schema og Turtle fra `ontologi.ttl`.
+OpenAPI, LinkML og JSON Schema tar med overklasser og refererte klasser. Egenskaper uten en grense på én verdi
+vises som lister. Formatvalget for klassen og formatvalget for eksemplene huskes hver for seg.
+
 Hver OWL-klasse må ha minst ett fiktivt eksempel. Legg det i `eksempler/*.ttl`,
 med navngitte instanser og `rdf:type` (eller `a`) som peker på klassene i
 `ontologi.ttl`. Ett eksempel kan vises på flere klassesider, som Besetning og Sau.
@@ -71,7 +80,9 @@ Eksempeldata inngår ikke i den nedlastbare ontologien.
 Bygget lager Uten markering, Microdata, RDFa, JSON-LD, Turtle og Forenklet YAML
 fra den samme fila. Elm viser kodeeksemplene, ikke aktiv HTML. RDFa og JSON-LD
 bevarer RDF-datatypene; Microdata viser feltene som HTML, og YAML er bare
-en forenklet visning. Kjør `bun run bygg:sider` på nytt etter endringer i
+en forenklet visning. OpenAPI og cURL beskriver et fiktivt GET-kall per eksempel.
+cURL-fanen viser kommandoen og JSON-svaret. JSON-fanen viser samme svar med korte feltnavn og verdier som tekst.
+Eksempler med flere instanser returnerer en liste. Kjør `bun run bygg:sider` på nytt etter endringer i
 eksempeldata mens den lokale utviklingsserveren kjører.
 
 ## Diagram og SPARQL

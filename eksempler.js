@@ -1,11 +1,55 @@
 import { Parser } from "n3";
 
 const rdfType = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
-const xsdString = "http://www.w3.org/2001/XMLSchema#string";
-const xsdDate = "http://www.w3.org/2001/XMLSchema#date";
+const xsd = "http://www.w3.org/2001/XMLSchema#";
+const xsdString = xsd + "string";
+const xsdDate = xsd + "date";
 const html = (verdi) => verdi.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const lenke = (ledd) => ledd.termType === "NamedNode" && /^https?:\/\//.test(ledd.value);
+
+export function apiFormater(id, noder) {
+  const modeller = noder.map(({ iri, ...modell }) => modell);
+  const server = "https://api.example.org";
+  const sti = "/eksempler/" + encodeURIComponent(id).replaceAll("'", "%27");
+  const enkelt = modeller.length === 1;
+  const svar = enkelt ? modeller[0] : modeller;
+  const skjemaer = modeller.map(modell => ({
+    type: "object",
+    required: ["type"],
+    properties: Object.fromEntries(Object.entries(modell).map(([felt, verdi]) => [
+      felt, Array.isArray(verdi) ? { type: "array", items: { type: "string" } } : { type: "string" },
+    ])),
+  }));
+  const openapi = {
+    openapi: "3.1.1",
+    info: { title: `Eksempel-API for ${id}`, version: "1.0.0" },
+    servers: [{ url: server }],
+    paths: {
+      [sti]: {
+        get: {
+          summary: `Hent eksemplet ${id}`,
+          responses: {
+            "200": {
+              description: "Eksempeldata fra modellen",
+              content: {
+                "application/json": {
+                  schema: enkelt ? skjemaer[0] : { type: "array", items: { anyOf: skjemaer } },
+                  example: svar,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+  return [
+    { navn: "JSON", kode: JSON.stringify(svar, null, 2) },
+    { navn: "OpenAPI", kode: JSON.stringify(openapi, null, 2) },
+    { navn: "cURL", kode: `curl -H 'Accept: application/json' '${server}${sti}'` },
+  ];
+}
 
 export async function lesEksempler(begrep, klasser, etiketter, egenskaper) {
   const perKlasse = new Map();
@@ -32,17 +76,18 @@ export async function lesEksempler(begrep, klasser, etiketter, egenskaper) {
     if (!noder.length) throw new Error(`Tomt eksempel: ${fil}`);
 
     const somHtml = (format) => noder.map(({ id, typer, felter }) => {
-      const typeAttributter = typer.map(html).join(" ");
-      const attributter = format === "RDFa" ? ` about="${html(id)}" typeof="${typeAttributter}"`
+      const rdfa = format === "RDFa";
+      const typeAttributter = (rdfa ? typer.map(kort) : typer).map(html).join(" ");
+      const attributter = rdfa ? ` vocab="${html(begrep)}" about="${html(id)}" typeof="${typeAttributter}"`
         : format === "Microdata" ? ` itemscope itemtype="${typeAttributter}" itemid="${html(id)}"` : "";
       const rader = felter.map(({ predicate, object }) => {
-        const prop = html(predicate.value);
+        const prop = html(kort(predicate.value));
         const verdi = html(object.value);
         const språk = object.language ? ` lang="${html(object.language)}"` : "";
-        const rdfa = format === "RDFa";
         const felt = rdfa ? ` property="${prop}"` : format === "Microdata" ? ` itemprop="${prop}"` : "";
-        const datatype = rdfa && !språk && object.termType === "Literal"
-          ? ` datatype="${html(object.datatype.value)}"` : "";
+        const type = object.datatype?.value;
+        const datatype = rdfa && !språk && type
+          ? ` datatype="${html(type.startsWith(xsd) ? "xsd:" + type.slice(xsd.length) : type)}"` : "";
         const verdiHtml = lenke(object) ? `<a${felt} href="${verdi}">${verdi}</a>`
           : format === "Microdata" && object.datatype?.value === xsdDate ? `<time${felt} datetime="${verdi}">${verdi}</time>`
           : `<span${felt}${språk}${datatype}${rdfa ? ` content="${verdi}"` : ""}>${verdi}</span>`;
@@ -64,15 +109,17 @@ export async function lesEksempler(begrep, klasser, etiketter, egenskaper) {
       "@id": id, "@type": kompaktType(typer), ...verdier(felter, rdfVerdi),
     }));
     const json = { "@context": { "@vocab": begrep }, ...(jsonNoder.length === 1 ? jsonNoder[0] : { "@graph": jsonNoder }) };
+    const modeller = noder.map(({ id, typer, felter }) => ({
+      iri: id, type: kompaktType(typer), ...verdier(felter, (objekt) => objekt.value),
+    }));
     // JSON-strenger og enkle JSON-lister er også gyldig YAML, og beskytter f.eks. datoer og ledende nuller.
-    const yaml = noder.map(({ id, typer, felter }) => [
-      "iri: " + JSON.stringify(id),
-      "type: " + JSON.stringify(kompaktType(typer)),
-      ...Object.entries(verdier(felter, (objekt) => objekt.value)).map(([felt, verdi]) => `${felt}: ${JSON.stringify(verdi)}`),
-    ].join("\n")).join("\n---\n");
+    const yaml = modeller.map(modell => Object.entries(modell)
+      .map(([felt, verdi]) => `${felt}: ${JSON.stringify(verdi)}`).join("\n")).join("\n---\n");
+
+    const id = fil.slice(0, -4);
 
     const eksempel = {
-      id: fil.slice(0, -4),
+      id,
       formater: [
         { navn: "Uten markering", kode: somHtml("HTML") },
         { navn: "Microdata", kode: somHtml("Microdata") },
@@ -80,6 +127,7 @@ export async function lesEksempler(begrep, klasser, etiketter, egenskaper) {
         { navn: "JSON-LD", kode: JSON.stringify(json, null, 2) },
         { navn: "Turtle", kode: turtle },
         { navn: "Forenklet YAML", kode: yaml },
+        ...apiFormater(id, modeller),
       ],
     };
     for (const type of new Set(noder.flatMap(({ typer }) => typer))) {

@@ -8,11 +8,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ontologi-hosting-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   sjekk:
     name: Turtle, lint og Elm-bygg
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -22,3 +26,29 @@ jobs:
       - run: bun run lint
       - run: bun run build
       - run: bun test
+
+      - name: Publiser forhåndsvisning
+        id: preview
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+        uses: w9jds/firebase-action@4cdc4914d02e1044478456e9d0f87118e13541d9 # v15.36.0
+        with:
+          args: >-
+            hosting:channel:deploy pr-${{ github.event.pull_request.number }}
+            --project eidjord --only ontologi-no --expires 7d
+            --no-authorized-domains --non-interactive --json > preview-result.json
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY_EIDJORD }}
+
+      - name: Vis lenke til forhåndsvisningen
+        if: steps.preview.outcome == 'success'
+        run: |
+          url=$(jq -er '.result["ontologi-no"].url' preview-result.json)
+          echo "[Åpne forhåndsvisningen]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publiser til produksjon
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: w9jds/firebase-action@4cdc4914d02e1044478456e9d0f87118e13541d9 # v15.36.0
+        with:
+          args: deploy --project eidjord --only hosting:ontologi-no --non-interactive
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY_EIDJORD }}

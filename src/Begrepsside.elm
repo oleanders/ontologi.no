@@ -1,8 +1,9 @@
-module Begrepsside exposing (Side, view)
+module Begrepsside exposing (Side, forside, view)
 
 import Diagram
-import Dict exposing (Dict)
+import Dict
 import Eksempler exposing (Eksempel)
+import Formatvalg exposing (Format)
 import Html exposing (Html, a, code, details, h1, h2, li, main_, nav, p, pre, summary, text, ul)
 import Html.Attributes exposing (href)
 import Rdf exposing (Graf, Sidelenke)
@@ -15,6 +16,7 @@ type alias Side =
     , turtleSti : String
     , sider : List Sidelenke
     , eksempler : List Eksempel
+    , klasseskjemaer : List Format
     }
 
 
@@ -48,8 +50,43 @@ visEmne graf forfedre iri =
         )
 
 
-view : (String -> String -> msg) -> Dict String String -> Graf -> Side -> Html msg
-view velgFormat valgteFormater graf { iri, turtleSti, sider, eksempler } =
+forside : Graf -> Html msg
+forside graf =
+    let
+        sider =
+            Dict.values graf.sider
+
+        sorter =
+            List.sortBy (Rdf.navn graf)
+
+        gruppe overskrift barn =
+            Html.section []
+                [ h2 [] [ overskrift ]
+                , ul [] (List.map (\id -> li [] [ lenke graf id ]) (sorter barn))
+                ]
+
+        temaer =
+            sider |> List.filter .erEmne |> List.map .iri |> sorter
+
+        utenTema =
+            Rdf.utenEmne graf sider
+    in
+    main_ []
+        ([ nav [] [ a [ href "/" ] [ text "Min ontologi" ], a [ href "/sparql" ] [ text "SPARQL" ] ]
+         , h1 [] [ text "Temaoversikt" ]
+         ]
+            ++ List.map (\id -> gruppe (lenke graf id) (Rdf.emneBarn graf id)) temaer
+            ++ (if List.isEmpty utenTema then
+                    []
+
+                else
+                    [ gruppe (text "Uten tema") utenTema ]
+               )
+        )
+
+
+view : (String -> msg) -> (String -> msg) -> { eksempel : String, klasse : String } -> Graf -> Side -> Html msg
+view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, klasseskjemaer } =
     let
         erEmne =
             Dict.get iri graf.sider |> Maybe.map .erEmne |> Maybe.withDefault False
@@ -59,8 +96,23 @@ view velgFormat valgteFormater graf { iri, turtleSti, sider, eksempler } =
                 ++ List.map (visEmne graf Set.empty) (Rdf.emneRot graf)
                 ++ [ li [] [ a [ href "/sparql" ] [ text "SPARQL" ] ] ]
 
+        visVerditype iriType =
+            let
+                xsd =
+                    "http://www.w3.org/2001/XMLSchema#"
+            in
+            if String.startsWith xsd iriType then
+                code [] [ text ("xsd:" ++ String.dropLeft (String.length xsd) iriType) ]
+
+            else
+                lenke graf iriType
+
         visEgenskap id =
-            li [] [ text (Rdf.navn graf id ++ ": " ++ Rdf.beskrivelse graf id) ]
+            li []
+                ([ text (Rdf.navn graf id) ]
+                    ++ List.concatMap (\iriType -> [ text " (", visVerditype iriType, text ")" ]) (Rdf.verdityper graf id)
+                    ++ [ text (": " ++ Rdf.beskrivelse graf id) ]
+                )
 
         egenskaper tittel liste =
             [ h2 [] [ text tittel ], ul [] (List.map visEgenskap liste) ]
@@ -105,13 +157,26 @@ view velgFormat valgteFormater graf { iri, turtleSti, sider, eksempler } =
                 |> Maybe.withDefault (text "")
     in
     main_ []
-        ([ nav [] [ ul [] meny ]
+        ([ nav []
+            [ a [ href "/" ] [ text "Min ontologi" ]
+            , details [] [ summary [] [ text "Meny" ], ul [] meny ]
+            ]
          , h1 [] [ text (Rdf.navn graf iri) ]
          , p [] [ text (Rdf.beskrivelse graf iri) ]
          , spørreLenke
          ]
             ++ innhold
-            ++ Eksempler.view velgFormat valgteFormater eksempler
+            ++ (if List.isEmpty klasseskjemaer then
+                    []
+
+                else
+                    [ Html.section [ Html.Attributes.class "klassedefinisjon" ]
+                        (h2 [] [ text "Klassedefinisjon" ]
+                            :: Formatvalg.view "Format for klassedefinisjonen" velgKlasse format.klasse klasseskjemaer
+                        )
+                    ]
+               )
+            ++ Eksempler.view velgEksempel format.eksempel eksempler
             ++ [ p [] [ text ("IRI: " ++ iri) ]
                , p []
                     [ a [ href turtleSti ] [ text "Turtle for denne siden" ]

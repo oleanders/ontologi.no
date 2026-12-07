@@ -1,9 +1,9 @@
-module Main exposing (main)
+port module Main exposing (main)
 
 import Begrepsside
 import Browser
-import Dict exposing (Dict)
 import Eksempler exposing (Eksempel)
+import Formatvalg exposing (Format)
 import Html exposing (Html)
 import Rdf exposing (Graf, Sidelenke, Utsagn)
 import Sparql
@@ -16,19 +16,36 @@ type alias Flagg =
     , sider : List Sidelenke
     , utsagn : List Utsagn
     , eksempler : List Eksempel
+    , klasseskjemaer : List Format
     , sparqlKontekst : Maybe String
     }
 
 
+type alias ValgteFormater =
+    { eksempel : String, klasse : String }
+
+
 type Modell
-    = Begrep Begrepsside.Side Graf (Dict String String)
+    = Forside Graf
+    | Begrep Begrepsside.Side Graf ValgteFormater
     | Spørring Sparql.Modell
 
 
 type Melding
-    = VelgFormat String String
+    = VelgFormat String
+    | VelgKlasseformat String
+    | GjenopprettFormat ValgteFormater
     | SparqlMelding Sparql.Melding
     | SparqlSvar Sparql.Svar
+
+
+port lagreFormat : String -> Cmd msg
+
+
+port lagreKlasseformat : String -> Cmd msg
+
+
+port lagretFormat : (ValgteFormater -> msg) -> Sub msg
 
 
 main : Program Flagg Modell Melding
@@ -48,10 +65,18 @@ init flagg =
             ( Spørring (Sparql.init flagg.sider sti), Cmd.none )
 
         Nothing ->
-            ( Begrep
-                { iri = flagg.iri, turtleSti = flagg.turtleSti, sider = flagg.sider, eksempler = flagg.eksempler }
-                (Rdf.fraUtsagn flagg.sider flagg.utsagn)
-                Dict.empty
+            let
+                graf =
+                    Rdf.fraUtsagn flagg.sider flagg.utsagn
+            in
+            ( if String.isEmpty flagg.iri then
+                Forside graf
+
+              else
+                Begrep
+                    { iri = flagg.iri, turtleSti = flagg.turtleSti, sider = flagg.sider, eksempler = flagg.eksempler, klasseskjemaer = flagg.klasseskjemaer }
+                    graf
+                    { eksempel = "", klasse = "" }
             , Cmd.none
             )
 
@@ -59,8 +84,11 @@ init flagg =
 view : Modell -> Html Melding
 view modell =
     case modell of
-        Begrep side graf valgte ->
-            Begrepsside.view VelgFormat valgte graf side
+        Forside graf ->
+            Begrepsside.forside graf
+
+        Begrep side graf format ->
+            Begrepsside.view VelgFormat VelgKlasseformat format graf side
 
         Spørring sparql ->
             Html.map SparqlMelding (Sparql.view sparql)
@@ -69,8 +97,14 @@ view modell =
 update : Melding -> Modell -> ( Modell, Cmd Melding )
 update melding modell =
     case ( melding, modell ) of
-        ( VelgFormat id format, Begrep side graf valgte ) ->
-            ( Begrep side graf (Dict.insert id format valgte), Cmd.none )
+        ( VelgFormat format, Begrep side graf valgte ) ->
+            ( Begrep side graf { valgte | eksempel = format }, lagreFormat format )
+
+        ( VelgKlasseformat format, Begrep side graf valgte ) ->
+            ( Begrep side graf { valgte | klasse = format }, lagreKlasseformat format )
+
+        ( GjenopprettFormat format, Begrep side graf _ ) ->
+            ( Begrep side graf format, Cmd.none )
 
         ( SparqlMelding handling, Spørring sparql ) ->
             let
@@ -93,4 +127,7 @@ subscriptions modell =
             SparqlPort.mottaSparql SparqlSvar
 
         Begrep _ _ _ ->
+            lagretFormat GjenopprettFormat
+
+        Forside _ ->
             Sub.none

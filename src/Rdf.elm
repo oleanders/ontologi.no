@@ -1,4 +1,4 @@
-module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, utenEmne)
+module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, utenEmne, verdityper)
 
 import Dict exposing (Dict)
 import Set exposing (Set)
@@ -167,6 +167,11 @@ direkteEgenskaper graf =
     innkommende graf (rdfs ++ "domain")
 
 
+verdityper : Graf -> String -> List String
+verdityper graf =
+    objekter graf (rdfs ++ "range")
+
+
 arvedeEgenskaper : Graf -> String -> List String
 arvedeEgenskaper graf iri =
     alleVia (overklasser graf) iri
@@ -203,7 +208,7 @@ diagramFor graf tema =
                             |> List.concatMap
                                 (\fra ->
                                     List.map (\til -> { fra = fra, til = til, navn = navn graf egenskap })
-                                        (objekter graf (rdfs ++ "range") egenskap)
+                                        (verdityper graf egenskap)
                                 )
                     )
 

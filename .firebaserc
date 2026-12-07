@@ -1,0 +1,7 @@
+{
+  "projects": { "default": "eidjord" },
+  "targets": {
+    "eidjord": { "hosting": { "ontologi-no": ["ontologi-no"] } },
+    "demo-ontologi": { "hosting": { "ontologi-no": ["demo-ontologi"] } }
+  }
+}
