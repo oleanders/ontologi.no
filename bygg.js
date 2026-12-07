@@ -1,5 +1,6 @@
-import { Parser, Writer } from "n3";
+import { Parser, Store, Writer } from "n3";
 import { lesEksempler } from "./eksempler.js";
+import { klasseformater } from "./klasseformater.js";
 
 const turtle = await Bun.file("ontologi.ttl").text();
 const ledd = ({ termType, value, language, datatype }) => ({
@@ -9,6 +10,7 @@ const ledd = ({ termType, value, language, datatype }) => ({
   datatype: datatype?.value ?? null,
 });
 const tripler = new Parser({ format: "Turtle" }).parse(turtle);
+const graf = new Store(tripler);
 const utsagn = tripler.map(
   ({ subject, predicate, object }) => ({
     subjekt: ledd(subject),
@@ -61,15 +63,10 @@ const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
   ].includes(object.value)
 ).map(({ subject }) => subject.value));
 const eksemplerPerKlasse = await lesEksempler(begrep, klasser, etiketter, egenskapsIrier);
+await Bun.write("dist/stil.css", Bun.file("stil.css"));
 
-for (const { iri, sti, erEmne } of sider) {
-  const turtleSti = sti + ".ttl";
-  const navn = tripler.find(({ subject, predicate, object }) =>
-    subject.value === iri && predicate.value === (erEmne ? skos + "prefLabel" : rdfs + "label") &&
-    object.termType === "Literal" && object.language === "nb" && object.value.trim()
-  )?.object.value;
-  if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null }).replaceAll("<", "\\u003c");
+async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseskjemaer, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
@@ -77,6 +74,7 @@ for (const { iri, sti, erEmne } of sider) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${htmlTekst(navn)} | Min ontologi</title>
+<link rel="stylesheet" href="/stil.css">
 </head>
 <body>
 <div id="app">
@@ -86,10 +84,40 @@ for (const { iri, sti, erEmne } of sider) {
 </main>
 </div>
 <script src="/elm.js"></script>
-<script>if (window.Elm) Elm.Main.init({node: document.getElementById("app"), flags: ${data}});</script>
+<script>
+if (window.Elm) {
+  const app = Elm.Main.init({node: document.getElementById("app"), flags: ${data}});
+  function lagre(nøkkel, format) {
+    try { localStorage.setItem(nøkkel, format); } catch {}
+  }
+  app.ports.lagreFormat.subscribe(format => lagre("ontologi.eksempelformat", format));
+  app.ports.lagreKlasseformat.subscribe(format => lagre("ontologi.klasseformat", format));
+  function lesFormat() {
+    try {
+      app.ports.lagretFormat.send({
+        eksempel: localStorage.getItem("ontologi.eksempelformat") ?? "",
+        klasse: localStorage.getItem("ontologi.klasseformat") ?? "",
+      });
+    } catch {}
+  }
+  lesFormat();
+  window.addEventListener("pageshow", event => { if (event.persisted) lesFormat(); });
+}
+</script>
 </body>
 </html>
 `);
+}
+
+await skrivSide("/index", "Temaoversikt", "", "/ontologi.ttl");
+
+for (const { iri, sti, erEmne } of sider) {
+  const turtleSti = sti + ".ttl";
+  const navn = tripler.find(({ subject, predicate, object }) =>
+    subject.value === iri && predicate.value === (erEmne ? skos + "prefLabel" : rdfs + "label") &&
+    object.termType === "Literal" && object.language === "nb" && object.value.trim()
+  )?.object.value;
+  if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
 
   const egenskaper = new Set(tripler.filter(({ predicate, object }) =>
     predicate.value === rdfs + "domain" && object.value === iri
@@ -106,15 +134,17 @@ for (const { iri, sti, erEmne } of sider) {
     owl: "http://www.w3.org/2002/07/owl#",
     xsd: "http://www.w3.org/2001/XMLSchema#",
   } });
-  await Bun.write(`dist${turtleSti}`, await new Promise((resolve, reject) => {
+  const ttl = await new Promise((resolve, reject) => {
     writer.addQuads(utdrag);
     writer.end((feil, ttl) => feil ? reject(feil) : resolve(ttl));
-  }));
+  });
+  await Bun.write(`dist${turtleSti}`, ttl);
+  await skrivSide(sti, navn, iri, turtleSti, erEmne ? [] : klasseformater(graf, iri, begrep, ttl));
 }
 
 await Bun.write("dist/ontologi.ttl", turtle);
 
-const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [] }).replaceAll("<", "\\u003c");
+const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseskjemaer: [] }).replaceAll("<", "\\u003c");
 await Bun.write("dist/sparql.html", `<!doctype html>
 <html lang="nb">
 <head>

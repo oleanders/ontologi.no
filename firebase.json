@@ -4,7 +4,6 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [
-      { "source": "/", "destination": "/begrep/person", "type": 302 },
       { "source": "/begrep/Person", "destination": "/begrep/person", "type": 302 },
       { "source": "/begrep/Person.ttl", "destination": "/begrep/person.ttl", "type": 302 },
       { "source": "/begrep/Besetning", "destination": "/begrep/besetning", "type": 302 },
@@ -25,6 +24,10 @@
       { "source": "/begrep/Gardsbruk.ttl", "destination": "/begrep/gardsbruk.ttl", "type": 302 }
     ],
     "headers": [
+      {
+        "source": "/elm.js",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
       {
         "source": "**/*.ttl",
         "headers": [{ "key": "Content-Type", "value": "text/turtle; charset=utf-8" }]
