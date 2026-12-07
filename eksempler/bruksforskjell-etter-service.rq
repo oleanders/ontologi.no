@@ -1,0 +1,29 @@
+PREFIX begrep: <https://ontologi.no/begrep/>
+
+# Bruk med vedlikehold.ttl eller batmotor.ttl. Sammenlign samme eiendel
+# og målefelt. Eksemplet forutsetter at telleren ikke er byttet eller nullstilt.
+SELECT ?eiendel ?service ?servicedato ?avlestTidspunkt ?forskjell ?enhet
+WHERE {
+  VALUES (?målefelt ?enhet) {
+    (begrep:avlesteDriftstimer "timer")
+    (begrep:avlestKilometerstand "km")
+  }
+
+  ?service a begrep:Service ;
+    begrep:servicePaEiendel ?eiendel ;
+    begrep:servicedato ?servicedato .
+
+  ?vedService begrep:avlestVedService ?service ;
+    begrep:avlesningForEiendel ?eiendel ;
+    begrep:avlestTidspunkt ?servicetid ;
+    ?målefelt ?før .
+
+  ?avlesning a begrep:Maleravlesning ;
+    begrep:avlesningForEiendel ?eiendel ;
+    begrep:avlestTidspunkt ?avlestTidspunkt ;
+    ?målefelt ?etter .
+
+  FILTER (?avlestTidspunkt > ?servicetid && ?etter >= ?før)
+  BIND (?etter - ?før AS ?forskjell)
+}
+ORDER BY ?eiendel DESC(?servicedato) DESC(?avlestTidspunkt)

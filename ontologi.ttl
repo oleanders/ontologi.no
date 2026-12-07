@@ -118,6 +118,18 @@ begrep:Bat a owl:Class ;
     rdfs:subClassOf begrep:Eiendel ;
     dcterms:subject tema:private-eiendeler .
 
+begrep:Batmotor a owl:Class ;
+    rdfs:label "Båtmotor"@nb ;
+    rdfs:comment "En motor som brukes til fremdrift av en båt. En flyttbar motor beholder sin identitet og historikk ved båtbytte."@nb ;
+    rdfs:subClassOf begrep:Eiendel ;
+    dcterms:subject tema:private-eiendeler .
+
+begrep:harBatmotor a owl:ObjectProperty ;
+    rdfs:label "Har båtmotor"@nb ;
+    rdfs:comment "En motor som nå er montert på båten. Koblingen uttrykker ikke eierskap eller tidligere monteringer."@nb ;
+    rdfs:domain begrep:Bat ;
+    rdfs:range begrep:Batmotor .
+
 begrep:Gardsbruk a owl:Class ;
     rdfs:label "Gårdsbruk"@nb ;
     rdfs:comment "En driftsenhet der det drives landbruk."@nb ;
@@ -182,3 +194,63 @@ begrep:eiesAvPerson a owl:ObjectProperty ;
     rdfs:comment "En person som eier hele eller deler av eiendelen."@nb ;
     rdfs:domain begrep:Eiendel ;
     rdfs:range begrep:Person .
+
+# Vedlikehold
+
+begrep:Service a owl:Class ;
+    rdfs:label "Service"@nb ;
+    rdfs:comment "En utført vedlikeholdsjobb på en eiendel, for eksempel et oljeskift."@nb ;
+    dcterms:subject tema:landbruk, tema:private-eiendeler .
+
+begrep:Maleravlesning a owl:Class ;
+    rdfs:label "Måleravlesning"@nb ;
+    rdfs:comment "En avlesning av en teller på en eiendel på et bestemt tidspunkt."@nb ;
+    dcterms:subject tema:landbruk, tema:private-eiendeler .
+
+begrep:servicePaEiendel a owl:ObjectProperty ;
+    rdfs:label "Service på eiendel"@nb ;
+    rdfs:comment "Eiendelen det ble utført service på."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range begrep:Eiendel .
+
+begrep:servicedato a owl:DatatypeProperty ;
+    rdfs:label "Servicedato"@nb ;
+    rdfs:comment "Datoen servicen ble utført, ikke datoen den ble registrert."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range xsd:date .
+
+begrep:servicearbeid a owl:DatatypeProperty ;
+    rdfs:label "Utført arbeid"@nb ;
+    rdfs:comment "En jobb som ble utført under servicen. Oppgi gjerne flere jobber hver for seg."@nb ;
+    rdfs:domain begrep:Service ;
+    rdfs:range xsd:string .
+
+begrep:avlestVedService a owl:ObjectProperty ;
+    rdfs:label "Avlest ved service"@nb ;
+    rdfs:comment "Servicen avlesningen ble gjort i forbindelse med. En service kan ha høyst én slik avlesning."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range begrep:Service .
+
+begrep:avlesningForEiendel a owl:ObjectProperty ;
+    rdfs:label "Avlesning for eiendel"@nb ;
+    rdfs:comment "Eiendelen som måleravlesningen gjelder."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range begrep:Eiendel .
+
+begrep:avlestTidspunkt a owl:DatatypeProperty ;
+    rdfs:label "Avlest tidspunkt"@nb ;
+    rdfs:comment "Tidspunktet da telleren ble avlest, ikke da avlesningen ble ført inn."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:dateTime .
+
+begrep:avlesteDriftstimer a owl:DatatypeProperty ;
+    rdfs:label "Driftstimer"@nb ;
+    rdfs:comment "Samlet driftstid på timetelleren ved avlesningen, oppgitt i timer."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:decimal .
+
+begrep:avlestKilometerstand a owl:DatatypeProperty ;
+    rdfs:label "Kilometerstand"@nb ;
+    rdfs:comment "Samlet kjørelengde på telleren ved avlesningen, oppgitt i kilometer."@nb ;
+    rdfs:domain begrep:Maleravlesning ;
+    rdfs:range xsd:decimal .

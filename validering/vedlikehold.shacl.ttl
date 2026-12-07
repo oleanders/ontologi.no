@@ -1,0 +1,45 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix validering: <https://ontologi.no/validering/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+validering:Service a sh:NodeShape ;
+    sh:targetClass begrep:Service ;
+    sh:property [ sh:path begrep:servicePaEiendel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class begrep:Eiendel ] ;
+    sh:property [ sh:path begrep:servicedato ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+    sh:property [ sh:path begrep:servicearbeid ; sh:minCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [
+        sh:path [ sh:inversePath begrep:avlestVedService ] ;
+        sh:maxCount 1 ;
+        sh:class begrep:Maleravlesning ;
+        sh:message "En service kan ha høyst én avlesning."@nb
+    ] .
+
+validering:Maleravlesning a sh:NodeShape ;
+    sh:targetClass begrep:Maleravlesning ;
+    sh:property [ sh:path begrep:avlesningForEiendel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class begrep:Eiendel ] ;
+    sh:property [ sh:path begrep:avlestTidspunkt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+    sh:property [ sh:path begrep:avlestVedService ; sh:maxCount 1 ; sh:class begrep:Service ] ;
+    sh:property [ sh:path begrep:avlesteDriftstimer ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path begrep:avlestKilometerstand ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:xone (
+        [ sh:property [ sh:path begrep:avlesteDriftstimer ; sh:minCount 1 ] ]
+        [ sh:property [ sh:path begrep:avlestKilometerstand ; sh:minCount 1 ] ]
+    ) ;
+    sh:or (
+        [ sh:property [ sh:path begrep:avlestVedService ; sh:maxCount 0 ] ]
+        [ sh:property [
+            sh:path ( begrep:avlestVedService begrep:servicePaEiendel ) ;
+            sh:equals begrep:avlesningForEiendel ;
+            sh:message "Avlesningen og servicen må gjelde samme eiendel."@nb
+        ] ]
+    ) .
+
+validering:Batmotor a sh:NodeShape ;
+    sh:targetClass begrep:Batmotor ;
+    sh:property [
+        sh:path [ sh:inversePath begrep:harBatmotor ] ;
+        sh:maxCount 1 ;
+        sh:class begrep:Bat ;
+        sh:message "En båtmotor kan være montert på høyst én båt om gangen."@nb
+    ] .
