@@ -64,6 +64,16 @@ const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
 ).map(({ subject }) => subject.value));
 const eksemplerPerKlasse = await lesEksempler(begrep, klasser, etiketter, egenskapsIrier);
 await Bun.write("dist/stil.css", Bun.file("stil.css"));
+for (const fil of new Bun.Glob("*").scanSync("fonter")) {
+  await Bun.write(`dist/fonter/${fil}`, Bun.file(`fonter/${fil}`));
+}
+
+const toppfelt = `<header class="toppfelt">
+  <div class="toppfelt-innhold">
+    <a class="ordmerke" href="/" aria-label="Ontologi.no – forsiden">ONTOLOGI<span class="ordmerke-punktum">.</span><span class="ordmerke-tld">NO</span></a>
+    <p>Begreper som henger sammen!</p>
+  </div>
+</header>`;
 
 async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
   const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseskjemaer, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null }).replaceAll("<", "\\u003c");
@@ -77,6 +87,7 @@ async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
 <link rel="stylesheet" href="/stil.css">
 </head>
 <body>
+${toppfelt}
 <div id="app">
 <main>
 <h1>${htmlTekst(navn)}</h1>
@@ -151,8 +162,10 @@ await Bun.write("dist/sparql.html", `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SPARQL | Min ontologi</title>
+<link rel="stylesheet" href="/stil.css">
 </head>
 <body>
+${toppfelt}
 <div id="app"><p>SPARQL-visningen trenger JavaScript.</p></div>
 <script src="/elm.js"></script>
 <script type="module">

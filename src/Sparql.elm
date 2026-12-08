@@ -127,7 +127,7 @@ view modell =
             [ label [ for "sparql" ] [ text "Spørring" ]
             , p []
                 [ textarea
-                    [ id "sparql", onInput Endre, value modell.tekst, rows 16, style "width" "100%", style "box-sizing" "border-box", style "font-family" "monospace", attribute "spellcheck" "false" ]
+                    [ id "sparql", onInput Endre, value modell.tekst, rows 16, style "width" "100%", style "box-sizing" "border-box", attribute "spellcheck" "false" ]
                     []
                 ]
             , button [ type_ "submit", disabled (modell.venter || String.isEmpty (String.trim modell.tekst)) ] [ text "Kjør spørring" ]
