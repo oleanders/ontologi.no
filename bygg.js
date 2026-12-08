@@ -36,11 +36,13 @@ const emner = new Set(tripler.filter(({ subject, predicate, object }) =>
   predicate.value === rdfType && object.value === skos + "Concept"
 ).map(({ subject }) => subject.value));
 
+const vedlikeholdSti = "/begrep/vedlikehold";
+
 const sider = [
   ...[...klasser].map((iri) => {
     const id = iri.slice(begrep.length);
     if (!/^[A-Z][A-Za-z0-9]*$/.test(id)) throw new Error(`Ugyldig klasse-ID: ${iri}`);
-    return { iri, sti: "/begrep/" + id.toLowerCase(), erEmne: false };
+    return { iri, sti: id === "Service" ? vedlikeholdSti : "/begrep/" + id.toLowerCase(), erEmne: false };
   }),
   ...[...emner].map((iri) => {
     const slug = iri.slice(tema.length);
@@ -156,10 +158,11 @@ await Bun.write("dist/sparql.html", `<!doctype html>
 <div id="app"><p>SPARQL-visningen trenger JavaScript.</p></div>
 <script src="/elm.js"></script>
 <script type="module">
+  const sti = window.location.hash.slice(1);
   const modul = await import("/sparql.js").catch(() => null);
   const app = Elm.Main.init({
     node: document.getElementById("app"),
-    flags: { ...${sparqlFlagg}, sparqlKontekst: window.location.hash.slice(1) },
+    flags: { ...${sparqlFlagg}, sparqlKontekst: ["/begrep/service", "/begrep/Service"].includes(sti) ? ${JSON.stringify(vedlikeholdSti)} : sti },
   });
   if (modul) {
     modul.kobleTilSparql(app);

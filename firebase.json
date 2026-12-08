@@ -5,6 +5,10 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [
+      { "source": "/begrep/service", "destination": "/begrep/vedlikehold", "type": 302 },
+      { "source": "/begrep/service.ttl", "destination": "/begrep/vedlikehold.ttl", "type": 302 },
+      { "source": "/begrep/Service", "destination": "/begrep/vedlikehold", "type": 302 },
+      { "source": "/begrep/Service.ttl", "destination": "/begrep/vedlikehold.ttl", "type": 302 },
       { "source": "/begrep/Person", "destination": "/begrep/person", "type": 302 },
       { "source": "/begrep/Person.ttl", "destination": "/begrep/person.ttl", "type": 302 },
       { "source": "/begrep/Besetning", "destination": "/begrep/besetning", "type": 302 },
