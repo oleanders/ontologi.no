@@ -70,7 +70,7 @@ for (const fil of new Bun.Glob("*").scanSync("fonter")) {
 
 const toppfelt = `<header class="toppfelt">
   <div class="toppfelt-innhold">
-    <a class="ordmerke" href="/" aria-label="Ontologi.no – forsiden">ONTOLOGI<span>.</span>NO</a>
+    <a class="ordmerke" href="/" aria-label="Ontologi.no – forsiden">ONTOLOGI<span class="ordmerke-punktum">.</span><span class="ordmerke-tld">NO</span></a>
     <p>Begreper som henger sammen!</p>
   </div>
 </header>`;

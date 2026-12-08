@@ -77,10 +77,11 @@ body {
   transform-origin: .1em 65%;
   margin: .14em 0 .13em;
 }
-.ordmerke span { color: var(--rute); }
+.ordmerke-punktum { color: var(--rute); }
+.ordmerke-tld { font-size: .82em; }
 @media (forced-colors: active) {
   .ordmerke { color: LinkText; -webkit-text-stroke: 0; text-shadow: none; filter: none; }
-  .ordmerke span { color: inherit; }
+  .ordmerke-punktum { color: inherit; }
 }
 .toppfelt p, .seriemerke {
   width: fit-content;
