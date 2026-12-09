@@ -1,0 +1,50 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/bibliotek/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Biblioteket, utgivelsene, personene og lånet er fiktive.
+eks:furuvika a begrep:Bibliotek ;
+    begrep:biblioteknavn "Furuvika bibliotek" ;
+    begrep:harBibliotekeksemplar eks:bok-001, eks:bok-002, eks:tidsskrift-001 .
+
+eks:sjokartet a begrep:Bok ;
+    begrep:materialtittel "Sjøkartet på loftet" ;
+    begrep:utgivelsesar "2025"^^xsd:gYear ;
+    begrep:harForfatter eks:forfatter .
+
+eks:sjokartet-lydbok a begrep:Lydbok ;
+    begrep:materialtittel "Sjøkartet på loftet" ;
+    begrep:utgivelsesar "2026"^^xsd:gYear .
+
+eks:kystliv-2026-2 a begrep:Tidsskriftnummer ;
+    begrep:materialtittel "Kystliv, nr. 2/2026" ;
+    begrep:utgivelsesar "2026"^^xsd:gYear .
+
+eks:kart-over-furuvika a begrep:Bibliotekmateriale ;
+    begrep:materialtittel "Turkart over Furuvika" ;
+    begrep:utgivelsesar "2024"^^xsd:gYear .
+
+eks:bok-001 a begrep:Bibliotekeksemplar ;
+    begrep:eksemplarnummer "BOK-001" ;
+    begrep:materialeForEksemplar eks:sjokartet .
+
+eks:bok-002 a begrep:Bibliotekeksemplar ;
+    begrep:eksemplarnummer "BOK-002" ;
+    begrep:materialeForEksemplar eks:sjokartet .
+
+eks:tidsskrift-001 a begrep:Bibliotekeksemplar ;
+    begrep:eksemplarnummer "TID-001" ;
+    begrep:materialeForEksemplar eks:kystliv-2026-2 .
+
+eks:lan-001 a begrep:Biblioteklan ;
+    begrep:lantEksemplar eks:bok-001 ;
+    begrep:laner eks:laner ;
+    begrep:utlansdato "2026-04-06"^^xsd:date ;
+    begrep:forfallsdatoForLan "2026-05-04"^^xsd:date ;
+    begrep:tilbakeleveringsdato "2026-04-25"^^xsd:date .
+
+eks:laner a begrep:Person ;
+    begrep:fulltNavn "Mina Eksempel" .
+
+eks:forfatter a begrep:Person ;
+    begrep:fulltNavn "Elias Eksempel" .
