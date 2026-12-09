@@ -1,4 +1,4 @@
-# Min ontologi
+# ontologi.no
 
 [![Ontologisjekk](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml/badge.svg?branch=main)](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml)
 
