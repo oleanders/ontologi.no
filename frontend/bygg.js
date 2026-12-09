@@ -65,20 +65,21 @@ const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
   ].includes(object.value)
 ).map(({ subject }) => subject.value));
 const eksemplerPerKlasse = await lesEksempler(begrep, klasser, etiketter, egenskapsIrier);
-await Bun.write("dist/stil.css", Bun.file("stil.css"));
-for (const fil of new Bun.Glob("*").scanSync("fonter")) {
-  await Bun.write(`dist/fonter/${fil}`, Bun.file(`fonter/${fil}`));
+await Bun.write("dist/stil.css", Bun.file("frontend/stil.css"));
+for (const fil of new Bun.Glob("*").scanSync("frontend/fonter")) {
+  await Bun.write(`dist/fonter/${fil}`, Bun.file(`frontend/fonter/${fil}`));
 }
 
-const toppfelt = `<header class="toppfelt">
-  <div class="toppfelt-innhold">
-    <a class="ordmerke" href="/" aria-label="Ontologi.no – forsiden">ONTOLOGI<span class="ordmerke-punktum">.</span><span class="ordmerke-tld">NO</span></a>
-    <p>Begreper som henger sammen!</p>
-  </div>
-</header>`;
+function appSkall(navn, turtleSti) {
+  const lenker = `<a href="/">Ontologi.no</a> · <a href="${turtleSti}">Last ned Turtle</a>`;
+  return `<div id="app"></div>
+<noscript><main><h1>${htmlTekst(navn)}</h1><p>Visningen trenger JavaScript.</p>${lenker}</main></noscript>
+<p id="lastefeil" hidden>Kunne ikke laste visningen. ${lenker}</p>
+<script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
+}
 
 async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseskjemaer, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null }).replaceAll("<", "\\u003c");
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseskjemaer, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
@@ -89,17 +90,15 @@ async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
 <link rel="stylesheet" href="/stil.css">
 </head>
 <body>
-${toppfelt}
-<div id="app">
-<main>
-<h1>${htmlTekst(navn)}</h1>
-<p>Visningen trenger JavaScript. Du kan fortsatt <a href="${turtleSti}">laste ned Turtle</a>.</p>
-</main>
-</div>
-<script src="/elm.js"></script>
+${appSkall(navn, turtleSti)}
 <script>
 if (window.Elm) {
-  const app = Elm.Main.init({node: document.getElementById("app"), flags: ${data}});
+  const flags = ${data};
+  try { flags.forrigeReplikk = sessionStorage.getItem("ontologi.sisteReplikk"); } catch {}
+  const app = Elm.Main.init({node: document.getElementById("app"), flags});
+  app.ports.lagreReplikk.subscribe(tekst => {
+    try { sessionStorage.setItem("ontologi.sisteReplikk", tekst); } catch {}
+  });
   function lagre(nøkkel, format) {
     try { localStorage.setItem(nøkkel, format); } catch {}
   }
@@ -157,7 +156,7 @@ for (const { iri, sti, erEmne } of sider) {
 
 await Bun.write("dist/ontologi.ttl", turtle);
 
-const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseskjemaer: [] }).replaceAll("<", "\\u003c");
+const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseskjemaer: [], forrigeReplikk: null }).replaceAll("<", "\\u003c");
 await Bun.write("dist/sparql.html", `<!doctype html>
 <html lang="nb">
 <head>
@@ -167,15 +166,13 @@ await Bun.write("dist/sparql.html", `<!doctype html>
 <link rel="stylesheet" href="/stil.css">
 </head>
 <body>
-${toppfelt}
-<div id="app"><p>SPARQL-visningen trenger JavaScript.</p></div>
-<script src="/elm.js"></script>
+${appSkall("SPARQL", "/ontologi.ttl")}
 <script type="module">
   const sti = window.location.hash.slice(1);
   const modul = await import("/sparql.js").catch(() => null);
   const app = Elm.Main.init({
     node: document.getElementById("app"),
-    flags: { ...${sparqlFlagg}, sparqlKontekst: ["/begrep/service", "/begrep/Service"].includes(sti) ? ${JSON.stringify(vedlikeholdSti)} : sti },
+    flags: { ...${sparqlFlagg}, sparqlKontekst: sti },
   });
   if (modul) {
     modul.kobleTilSparql(app);

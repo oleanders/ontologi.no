@@ -72,8 +72,15 @@ ORDER BY ?navn"""
 init : List Sidelenke -> String -> Modell
 init sider sti =
     let
+        samsvarer side =
+            if List.member sti [ "/begrep/Service", "/begrep/service" ] then
+                side.iri == "https://ontologi.no/begrep/Service"
+
+            else
+                side.sti == sti
+
         kontekst =
-            List.filter (\side -> side.sti == sti) sider |> List.head
+            List.filter samsvarer sider |> List.head
     in
     { kontekst = kontekst
     , tekst =

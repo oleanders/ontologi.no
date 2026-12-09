@@ -1,0 +1,7 @@
+@prefix begrep: <https://ontologi.no/begrep/> .
+@prefix eks: <https://example.org/> .
+
+eks:karisAdresse a begrep:Adresse ;
+    begrep:gateadresse "Eksempelveien 12B" ;
+    begrep:postnummer "0150" ;
+    begrep:poststed "Oslo" .

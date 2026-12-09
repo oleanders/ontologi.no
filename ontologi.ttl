@@ -20,6 +20,40 @@ begrep:fulltNavn a owl:DatatypeProperty ;
     rdfs:domain begrep:Person ;
     rdfs:range xsd:string .
 
+begrep:fodselsnummer a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Fødselsnummer"@nb ;
+    rdfs:comment "Personens gjeldende norske fødselsnummer eller d-nummer, skrevet med elleve sifre."@nb ;
+    rdfs:domain begrep:Person ;
+    rdfs:range xsd:string .
+
+begrep:bostedsadresse a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "Bostedsadresse"@nb ;
+    rdfs:comment "Adressen der personen bor."@nb ;
+    rdfs:domain begrep:Person ;
+    rdfs:range begrep:Adresse .
+
+begrep:Adresse a owl:Class ;
+    rdfs:label "Adresse"@nb ;
+    rdfs:comment "En gateadresse med tilhørende postnummer og poststed."@nb .
+
+begrep:gateadresse a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Gateadresse"@nb ;
+    rdfs:comment "Gatenavn og husnummer, med eventuell bokstav."@nb ;
+    rdfs:domain begrep:Adresse ;
+    rdfs:range xsd:string .
+
+begrep:postnummer a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Postnummer"@nb ;
+    rdfs:comment "Postnummeret som hører til adressen."@nb ;
+    rdfs:domain begrep:Adresse ;
+    rdfs:range xsd:string .
+
+begrep:poststed a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Poststed"@nb ;
+    rdfs:comment "Navnet på poststedet som hører til postnummeret."@nb ;
+    rdfs:domain begrep:Adresse ;
+    rdfs:range xsd:string .
+
 # Landbruk / Sauehold
 
 tema:emner a skos:ConceptScheme ;

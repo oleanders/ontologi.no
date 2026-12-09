@@ -2,4 +2,7 @@
 @prefix eks: <https://example.org/> .
 
 eks:kari a begrep:Person ;
-    begrep:fulltNavn "Kari Eksempel" .
+    begrep:fulltNavn "Kari Eksempel" ;
+    # Syntetisk fødselsnummer med 80 lagt til måneden.
+    begrep:fodselsnummer "01819000200" ;
+    begrep:bostedsadresse eks:karisAdresse .

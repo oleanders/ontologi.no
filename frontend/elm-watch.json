@@ -2,7 +2,7 @@
   "targets": {
     "Ontologi": {
       "inputs": ["src/Main.elm"],
-      "output": "dist/elm.js"
+      "output": "../dist/elm.js"
     }
   }
 }
