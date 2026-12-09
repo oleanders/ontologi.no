@@ -1,20 +1,18 @@
-const feilSvar = (feil) => ({ kolonner: [], rader: [], avkortet: false, feil });
-
-export function kobleTilSparql(app) {
+export function opprettSpørremotor(motta) {
   let worker;
   let tidsur;
   const svar = (resultat) => {
     clearTimeout(tidsur);
     tidsur = undefined;
-    app.ports.mottaSparql.send(resultat);
+    motta(resultat);
   };
   const stopp = (feil) => {
     worker?.terminate();
     worker = undefined;
-    svar(feilSvar(feil));
+    svar({ feil });
   };
 
-  app.ports.kjorSparql.subscribe((sporring) => {
+  return (sporring) => {
     if (tidsur !== undefined) return;
     try {
       if (!worker) {
@@ -27,5 +25,5 @@ export function kobleTilSparql(app) {
     } catch (feil) {
       stopp(feil.message);
     }
-  });
+  };
 }

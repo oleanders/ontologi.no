@@ -1,9 +1,12 @@
-port module SparqlPort exposing (kjorSparql, mottaSparql)
+port module SparqlPort exposing (apneHefte, kjorSparql, mottaSparql)
+
+import Json.Decode exposing (Value)
 
 
 port kjorSparql : String -> Cmd msg
 
 
-port mottaSparql :
-    ({ kolonner : List String, rader : List (List String), avkortet : Bool, feil : String } -> msg)
-    -> Sub msg
+port mottaSparql : (Value -> msg) -> Sub msg
+
+
+port apneHefte : () -> Cmd msg

@@ -119,18 +119,70 @@ a { text-underline-offset: .18em; }
 summary, button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--blaa); outline-offset: 3px; }
 
-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
+.sidemeny {
+  position: relative;
   padding: .75rem 0;
   border-bottom: 2px solid var(--blekk);
 }
-nav > a { font-weight: 800; text-decoration: none; }
-nav ul { padding-left: 1.25rem; }
-nav details > ul { margin-bottom: 0; }
-nav summary { text-align: right; font-weight: 800; }
+.sidemeny > a { display: inline-block; padding-block: .3rem; font-weight: 800; text-decoration: none; }
+.sidemeny summary {
+  position: absolute;
+  inset: .65rem 0 auto auto;
+  padding: .35rem .8rem;
+  border: 2px solid var(--blekk);
+  box-shadow: 2px 2px var(--blekk);
+  background: var(--rute);
+  color: var(--blekk);
+  font: 1.2rem/1.2 var(--display);
+  letter-spacing: .05em;
+}
+.sidemeny summary:hover, .sidemeny details[open] summary { background: var(--gul); }
+.menyark {
+  margin: .85rem 3px .25rem 0;
+  padding: 1rem clamp(1rem, 3vw, 1.6rem);
+  border: 2px solid var(--blekk);
+  background: var(--rute);
+  box-shadow: 4px 4px var(--blekk);
+}
+.menygrupper, .menygrupper ul { margin: 0; padding: 0; list-style: none; }
+.menygrupper {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1.25rem;
+}
+.menygrupper > li > :first-child {
+  display: block;
+  border-bottom: 2px solid var(--blekk);
+  padding: 0 .2rem .3rem;
+  font: 1.45rem/1.2 var(--display);
+  letter-spacing: .035em;
+}
+.menygrupper ul { padding-inline-start: .65rem; }
+.menygrupper ul > li {
+  position: relative;
+  border-inline-start: 1px solid #8d826d;
+  padding-inline-start: .95rem;
+}
+.menygrupper ul > li:last-child { border-color: transparent; }
+.menygrupper ul > li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto -1px;
+  width: .7rem;
+  height: 1rem;
+  border: solid #8d826d;
+  border-width: 0 0 1px 1px;
+}
+.menygrupper ul a { display: inline-block; padding: .24rem .3rem; }
+.menygrupper a { color: var(--blekk); text-decoration: none; }
+.menygrupper a:hover, .menygrupper a:focus-visible { color: var(--blaa); text-decoration: underline; }
+.menygrupper a[aria-current="page"] {
+  font-weight: bold;
+  background: var(--gul);
+  box-shadow: inset 3px 0 var(--blekk);
+  padding-inline-start: .55rem;
+}
+.menyark > button { margin-top: 1rem; }
 
 h1, h2 { font-weight: 800; line-height: 1.15; }
 h1 { margin: 1.9rem 0 .5rem; font-size: clamp(2.4rem, 6vw, 4rem); letter-spacing: -.04em; }
@@ -169,26 +221,93 @@ main > ul { padding-left: 1.25rem; }
 }
 code.verditype { background: #ffeb9c; }
 
-.temarute, .begrepsdiagram {
-  margin: 1.2rem 4px 1.2rem 0;
+.oversiktshode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  margin: clamp(1.5rem, 4vw, 2.5rem) 0 1.4rem;
+  padding-bottom: .7rem;
+  border-bottom: 4px double var(--blekk);
+}
+.oversiktshode h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 3.25rem); }
+.temaruter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1.2rem;
+  padding-right: 4px;
+}
+.temarute {
+  min-width: 0;
+  padding-bottom: .65rem;
   background: var(--rute);
   border: 2px solid var(--blekk);
   box-shadow: 4px 4px var(--blekk);
 }
-.temarute h2 {
-  padding: .5rem .8rem;
-  margin: 0;
-  border: 0;
+.temarute h2 { margin: 0; padding: 0; border: 0; }
+.tematittel {
+  display: flex;
+  align-items: end;
+  box-sizing: border-box;
+  min-height: 7rem;
+  aspect-ratio: 2.55;
+  padding-inline: .75rem;
   border-bottom: 2px solid var(--blekk);
-  background: var(--gul);
-  font: 1.7rem/1.1 var(--display);
-  letter-spacing: .045em;
+  color: var(--blekk);
+  background: var(--tegning, repeating-linear-gradient(135deg, #dce8ff 0 8px, #c4d5f3 8px 10px)) center / cover var(--lys-blaa);
+  text-decoration: none;
 }
-.temarute h2 a { color: inherit; }
-.temarute ul { padding-left: 2rem; }
-.temarute li { margin-block: .15rem; }
+.tematittel[href="/tema/landbruk"] { --tegning: url("/temabilder/landbruk.webp"); }
+.tematittel[href="/tema/private-eiendeler"] { --tegning: url("/temabilder/private-eiendeler.webp"); }
+.tematittel[href="/tema/sauehold"] { --tegning: url("/temabilder/sauehold.webp"); }
+.tematittel span {
+  border: 2px solid var(--blekk);
+  padding: .12em .35em .08em;
+  box-shadow: 2px 2px var(--blekk);
+  background: var(--gul);
+  font: 1.65rem/1.05 var(--display);
+  letter-spacing: .04em;
+  transform: translateY(.55rem) rotate(-2deg);
+}
+.tematittel:is(:hover, :focus-visible) span { background: var(--rute); text-decoration: underline; }
+.temarute > p {
+  margin: 1.3rem .85rem .65rem;
+  color: #4c4337;
+  font-size: .94rem;
+  line-height: 1.45;
+}
+.temalenker { margin: 0 .85rem; padding: 0; list-style: none; }
+.temalenker li { border-top: 1px solid #d7cdb8; }
+.temalenker a {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  padding: .35rem .2rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.temalenker a:is(:hover, :focus-visible) { background: #fff1bd; text-decoration: underline; }
+.undertema {
+  align-self: center;
+  margin-left: auto;
+  font: .72rem/1.4 var(--kode);
+  color: #4c4337;
+}
+.uten-tema { margin: 2rem 4px 0 0; }
+.uten-tema h2 { margin: 0 0 .55rem; font-size: 1.3rem; }
+.uten-tema .temalenker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0 1.25rem;
+  margin: 0;
+}
 
 .begrepsdiagram {
+  margin: 1.2rem 4px 1.2rem 0;
+  background-color: var(--rute);
+  border: 2px solid var(--blekk);
+  box-shadow: 4px 4px var(--blekk);
   overflow-x: auto;
   background-image: radial-gradient(#d9cbab 1px, transparent 1.4px);
   background-size: 10px 10px;
@@ -242,4 +361,227 @@ figure { margin-inline: 0; }
 @media (max-width: 38rem) {
   .toppfelt::before, .toppfelt::after { inset-inline-start: 63%; }
   .toppfelt-innhold, main { padding-inline: 1rem; }
+}
+
+.hefteknapp {
+  background: var(--gul);
+  font: 1.15rem/1.15 var(--display);
+  letter-spacing: .05em;
+  padding: .4em .75em;
+  box-shadow: 2px 2px var(--blekk);
+}
+.hefteknapp:hover { background: var(--rute); }
+html:has(#sparql-hefte[open]) { overflow: hidden; }
+#sparql-hefte {
+  box-sizing: border-box;
+  width: min(70rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: 92dvh;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: var(--blekk);
+  perspective: 100rem;
+}
+#sparql-hefte::backdrop { background: rgb(20 18 31 / .80); }
+
+.hefteramme { perspective: 105rem; }
+.heftebok {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hefteside {
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 3px solid var(--blekk);
+  box-shadow: 2px 2px var(--rute), 4px 4px var(--blekk), 6px 6px var(--rute), 9px 9px var(--blekk);
+}
+.venstreside { border-right: 0; background: linear-gradient(to left, #d8c9ae, var(--rute) 1rem); }
+.høyreside { border-left: 0; background: linear-gradient(to right, #c7b897, var(--papir) 1.3rem); }
+.hefteside :is(.spørreside, .svarside) { background: none; }
+.høyreside .svarside { padding-top: clamp(3.8rem, 6vw, 5rem); }
+.heftehode {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .6rem clamp(.9rem, 3vw, 2rem);
+  border-bottom: 3px solid var(--blekk);
+  background: radial-gradient(circle, #c88a13 1px, transparent 1.5px) right / 7px 7px, var(--gul);
+}
+.heftehode h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: clamp(2.4rem, 5vw, 4rem)/1 var(--display);
+  transform: skewX(-6deg) rotate(-2deg);
+  text-shadow: 2px 2px var(--rute);
+}
+.heftelukk button[type="submit"] { background: var(--rute); color: var(--blekk); box-shadow: 2px 2px var(--blekk); }
+.heftelukk button:hover { text-decoration: underline; }
+.sparql-oppslag { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.spørreside, .svarside { padding: clamp(1rem, 2.6vw, 2rem); min-width: 0; }
+.spørreside { background: linear-gradient(to left, #d9c9a8, transparent 1rem), var(--rute); }
+.svarside { background: linear-gradient(to right, #c8b996, transparent 1.3rem), var(--papir); }
+.spørreside > p { margin-top: 0; }
+.spørreside label, .svarside h3 { font: 1.55rem/1.1 var(--display); letter-spacing: .04em; }
+.svarside h3 { margin: 0; }
+.spørreside textarea { display: block; resize: vertical; min-height: 6rem; }
+.svarside table { border-collapse: collapse; font-size: .9rem; }
+.spørreside form > p { margin-block: .45rem .8rem; }
+
+.heftelukk {
+  position: absolute;
+  top: clamp(.7rem, 2vw, 1.15rem);
+  right: clamp(.9rem, 3vw, 2rem);
+  z-index: 2;
+}
+.hefteperm, .hefteblad { display: none; }
+
+/* Spørresiden er baksiden av det siste arket. Begge flater dreier om samme rygg. */
+@media (prefers-reduced-motion: no-preference) {
+  #sparql-hefte { --heftetid: 1480ms; }
+  #sparql-hefte[open]::backdrop { animation: mørklegg .24s ease-out; }
+  #sparql-hefte[open] .heftebok {
+    --midtstilling: -25%;
+    --rygg: 50%;
+    transform-style: preserve-3d;
+    animation: legg-ned-hefte var(--heftetid) both;
+  }
+  #sparql-hefte[open] .venstreside {
+    transform-origin: right center;
+    backface-visibility: hidden;
+    animation: land-spørreside var(--heftetid) backwards;
+  }
+  #sparql-hefte[open] :is(.hefteperm, .hefteblad) {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 var(--rygg);
+    pointer-events: none;
+    transform-origin: left center;
+    box-sizing: border-box;
+  }
+  #sparql-hefte[open] .hefteperm {
+    transform-style: preserve-3d;
+    animation: brett-perm var(--heftetid) both;
+  }
+  .permforside, .perminnside, .hefteblad {
+    border: 2px solid var(--blekk);
+    border-radius: 0 4px 6px 0;
+  }
+  .permforside, .perminnside {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+  }
+  .permforside {
+    display: grid;
+    align-items: start;
+    justify-items: center;
+    background-color: #15548a;
+    background-image: linear-gradient(90deg, #1118, transparent 3%, #fffc 3.4%, transparent 4.2%),
+      url("/sparql-omslag.jpg"), repeating-conic-gradient(from 4deg at 38% 55%, #173c92 0deg 11deg, #3671cf 12deg 16deg);
+    background-position: center;
+    background-size: cover;
+    transform: translateZ(1px);
+  }
+  .permforside span {
+    margin-top: .18em;
+    color: #ffdb38;
+    font: clamp(4rem, 8.4vw, 8rem)/1 var(--display);
+    letter-spacing: .035em;
+    -webkit-text-stroke: .065em var(--blekk);
+    paint-order: stroke fill;
+    text-shadow: .025em .04em var(--blekk), .055em .075em var(--blekk), .08em .105em #fff6d6;
+    transform: rotate(-7deg) skewX(-6deg);
+  }
+  .perminnside {
+    background: radial-gradient(circle, #a6987a 1px, transparent 1.3px) 0 0 / 7px 7px, #eadfc6;
+    transform: rotateY(180deg);
+  }
+  .perminnside::before, .hefteblad::before {
+    content: "";
+    position: absolute;
+    inset: 7%;
+    border: 3px solid var(--blekk);
+    background:
+      linear-gradient(167deg, transparent 56%, #211f1c 56.2% 56.7%, #fff5dd 56.9% 59%, #211f1c 59.2% 59.7%, transparent 60%),
+      url("/sparql-omslag.jpg") 76% 74% / 175% auto;
+    filter: grayscale(1) sepia(.42);
+  }
+  .hefteblad::before { inset: 9% 8% 24%; background-position: center, 24% 62%; }
+  .hefteblad {
+    background: linear-gradient(90deg, #cbbd9c, #fff9eb 8%, #fbf3df 68%, #e1d4b7);
+    box-shadow: inset -4px 0 6px #392a191c;
+    backface-visibility: hidden;
+    animation: vend-ark var(--heftetid) both;
+  }
+  .hefteblad::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 12%, #68583aaa 50%, transparent 83%);
+    animation: papirskygge var(--heftetid) both;
+  }
+}
+
+@keyframes mørklegg { from { background-color: transparent; } }
+@keyframes legg-ned-hefte {
+  0% { transform: translate(var(--midtstilling), 2rem) rotate(-8deg) scale(.74); }
+  19%, 25% { transform: translateX(var(--midtstilling)) rotate(-3deg) scale(.9); }
+  64%, 100% { transform: none; }
+}
+@keyframes brett-perm {
+  0%, 23% { transform: rotateY(0deg) translateZ(4px); }
+  23% { animation-timing-function: cubic-bezier(.48,.03,.18,1); }
+  73%, 100% { transform: rotateY(-180deg) translateZ(4px); }
+  100% { visibility: hidden; }
+}
+@keyframes vend-ark {
+  0%, 49% { transform: rotateY(0deg) translateZ(1px); }
+  49% { animation-timing-function: cubic-bezier(.48,.03,.18,1); }
+  100% { transform: rotateY(-180deg) translateZ(1px); visibility: hidden; }
+}
+@keyframes land-spørreside {
+  0%, 49% { transform: rotateY(180deg); }
+  49% { animation-timing-function: cubic-bezier(.48,.03,.18,1); }
+  100% { transform: rotateY(0deg); }
+}
+@keyframes papirskygge { 0%, 49%, 90%, 100% { opacity: 0; } 65% { opacity: .65; } }
+@keyframes vend-mobilark {
+  0%, 49% { transform: rotateY(0deg) translateZ(1px); }
+  49% { animation-timing-function: cubic-bezier(.45,.05,.32,1); }
+  100% { transform: rotateY(-91deg) translateZ(1px); visibility: hidden; }
+}
+
+@media (max-width: 48rem) {
+  .sparql-oppslag { grid-template-columns: minmax(0, 1fr); }
+  .spørreside, .svarside { background: var(--rute); }
+  .svarside { border-top: 2px solid var(--blekk); }
+  .spørreside textarea { height: 24dvh; }
+  .heftebok {
+    display: block;
+    max-height: 90dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--rute);
+    box-shadow: 3px 3px var(--blekk), 5px 5px var(--rute), 7px 7px var(--blekk);
+    perspective: 95rem;
+  }
+  .hefteside { overflow: visible; max-height: none; background: var(--rute); box-shadow: none; border: 3px solid var(--blekk); }
+  .venstreside { border-bottom: 0; }
+  .høyreside { border-top: 0; }
+  .høyreside .svarside { padding-top: 1rem; }
+  #sparql-hefte[open] .heftebok { --midtstilling: 0%; --rygg: 0%; }
+  #sparql-hefte[open] .venstreside { animation: none; }
+  #sparql-hefte[open] .hefteblad { animation-name: vend-mobilark; }
 }

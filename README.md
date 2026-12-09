@@ -80,8 +80,8 @@ med navngitte instanser og `rdf:type` (eller `a`) som peker på klassene i
 `ontologi.ttl`. Ett eksempel kan vises på flere klassesider, som Besetning og Sau.
 Eksempeldata inngår ikke i den nedlastbare ontologien.
 
-Bygget lager Uten markering, Microdata, RDFa, JSON-LD, Turtle og Forenklet YAML
-fra den samme fila. Elm viser kodeeksemplene, ikke aktiv HTML. RDFa og JSON-LD
+Bygget leser og validerer eksempelfilene. Elm bruker dataene til å lage
+kodeeksemplet i den valgte fanen. Turtle-fanen viser originalteksten. RDFa og JSON-LD
 bevarer RDF-datatypene; Microdata viser feltene som HTML, og YAML er bare
 en forenklet visning. OpenAPI og cURL beskriver et fiktivt GET-kall per eksempel.
 cURL-fanen viser kommandoen og JSON-svaret. JSON-fanen viser samme svar med korte feltnavn og verdier som tekst.
@@ -95,8 +95,10 @@ Det tar med begreper fra underemner og de nærmeste naboklassene.
 Pilene viser underklasser og navngitte OWL-objektegenskaper mellom klassene.
 Diagrammet viser modellens relasjoner, ikke faktiske personer, dyr eller ting.
 
-På en begreps- eller temaside kan du åpne «SPARQL for denne siden» for å se
-spørringen. «Åpne i SPARQL» tar den med til en egen, redigerbar side.
+«SPARQL» åpner et hefte over forsiden. På begreps- og temasidene åpner
+«SPARQL for denne siden» heftet med en spørring for det valgte begrepet eller temaet.
+Spørringen starter mens heftet åpnes. Du kan redigere den og velge «Kjør spørring»
+for å se det nye resultatet. Escape eller «Lukk» lukker heftet.
 Comunica kjører der i en nettleserarbeider og leser bare `/ontologi.ttl`.
 Prøv SELECT (tabell), ASK (sant eller usant), CONSTRUCT eller DESCRIBE
 (tripler). Spørringene endrer ikke data. Eksempelfilene er ikke med i
@@ -104,5 +106,7 @@ spørregrafen. En kjøring viser inntil 200 rader og avbrytes etter 15 sekunder.
 
 `Main.elm` setter sammen delene. `Rdf.elm` leser grafen, `Begrepsside.elm`
 viser begrep og tema, `Diagram.elm` tegner SVG, `Eksempler.elm` viser
-formatfaner, og `Sparql.elm` håndterer spørresiden. De to portene i
-`SparqlPort.elm` sender spørringen til Comunica og får resultatet tilbake.
+formatfaner, og `Sparql.elm` håndterer spørresiden. Modulene i `Eksempel/`
+formaterer eksempeldata. Modulene i `Klasse/` lager OpenAPI, LinkML og JSON Schema
+fra grafen. Comunica returnerer RDF-verdier via `SparqlPort.elm`, og
+`SparqlResultat.elm` formaterer dem til resultattabellen.

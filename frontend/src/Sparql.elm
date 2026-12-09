@@ -1,17 +1,10 @@
-module Sparql exposing (Melding, Modell, Svar, forSide, init, motta, update, view)
+module Sparql exposing (Melding(..), Modell, redigering, resultat, forSide, arbeidsflate, init, motta, update, view)
 
-import Html exposing (Html, a, button, caption, form, h1, label, main_, p, table, tbody, td, text, textarea, th, thead, tr)
-import Html.Attributes exposing (attribute, disabled, for, href, id, rows, scope, style, type_, value)
+import Html exposing (Html, a, button, form, h1, label, main_, p, table, tbody, td, text, textarea, th, thead, tr)
+import Html.Attributes as A exposing (attribute, disabled, for, href, id, rows, scope, style, type_, value)
 import Html.Events exposing (onInput, onSubmit)
 import Rdf exposing (Sidelenke)
-
-
-type alias Svar =
-    { kolonner : List String
-    , rader : List (List String)
-    , avkortet : Bool
-    , feil : String
-    }
+import SparqlResultat exposing (Svar)
 
 
 type alias Modell =
@@ -129,17 +122,41 @@ view modell =
                     a [ href "/" ] [ text "Tilbake til ontologien" ]
             ]
         , h1 [] [ text "SPARQL" ]
-        , p [] [ text "Spør i ontologi.ttl. Spørringen kjøres i nettleseren, uten å endre eller sende modellen." ]
-        , form [ onSubmit Kjør ]
-            [ label [ for "sparql" ] [ text "Spørring" ]
-            , p []
-                [ textarea
-                    [ id "sparql", onInput Endre, value modell.tekst, rows 16, style "width" "100%", style "box-sizing" "border-box", attribute "spellcheck" "false" ]
-                    []
-                ]
-            , button [ type_ "submit", disabled (modell.venter || String.isEmpty (String.trim modell.tekst)) ] [ text "Kjør spørring" ]
+        , arbeidsflate modell
+        ]
+
+
+arbeidsflate : Modell -> Html Melding
+arbeidsflate modell =
+    Html.div [ A.class "sparql-oppslag" ]
+        [ Html.div [ A.class "spørreside" ]
+            [ p [] [ text "Spørringen kjøres lokalt mot ontologi.ttl." ]
+            , redigering modell
             ]
-        , p [ attribute "role" "status" ]
+        , Html.section [ A.class "svarside", attribute "aria-label" "Resultat" ]
+            [ Html.h3 [] [ text "Resultat" ]
+            , resultat modell
+            ]
+        ]
+
+
+redigering : Modell -> Html Melding
+redigering modell =
+    form [ onSubmit Kjør ]
+        [ label [ for "sparql" ] [ text "Spørring" ]
+        , p []
+            [ textarea
+                [ id "sparql", onInput Endre, value modell.tekst, rows 16, style "width" "100%", style "box-sizing" "border-box", attribute "spellcheck" "false" ]
+                []
+            ]
+        , button [ type_ "submit", disabled (modell.venter || String.isEmpty (String.trim modell.tekst)) ] [ text "Kjør spørring" ]
+        ]
+
+
+resultat : Modell -> Html Melding
+resultat modell =
+    Html.div []
+        [ p [ attribute "role" "status" ]
             [ text
                 (if modell.venter then
                     "Kjører spørring …"
@@ -153,11 +170,14 @@ view modell =
                             else if svar.avkortet then
                                 "Viser de første " ++ String.fromInt (List.length svar.rader) ++ " radene."
 
+                            else if List.length svar.rader == 1 then
+                                "1 rad."
+
                             else
                                 String.fromInt (List.length svar.rader) ++ " rader."
 
                         Nothing ->
-                            ""
+                            "Kjør spørringen for å se resultatet."
                 )
             ]
         , case modell.svar of
@@ -167,9 +187,8 @@ view modell =
 
                 else
                     Html.div [ style "overflow-x" "auto" ]
-                        [ table []
-                            [ caption [] [ text "Resultat" ]
-                            , thead [] [ tr [] (List.map (\navn -> th [ scope "col" ] [ text navn ]) svar.kolonner) ]
+                        [ table [ attribute "aria-label" "Resultat" ]
+                            [ thead [] [ tr [] (List.map (\navn -> th [ scope "col" ] [ text navn ]) svar.kolonner) ]
                             , tbody [] (List.map (\rad -> tr [] (List.map (\felt -> td [] [ text felt ]) rad)) svar.rader)
                             ]
                         ]

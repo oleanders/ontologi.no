@@ -1,20 +1,19 @@
-module Begrepsside exposing (Side, forside, view)
+module Begrepsside exposing (Side, view)
 
 import Diagram
 import Dict
 import Eksempler exposing (Eksempel)
 import Formatvalg exposing (Format)
-import Html exposing (Html, a, code, details, h1, h2, li, main_, nav, p, pre, summary, text, ul)
+import Html exposing (Html, a, code, h1, h2, main_, p, text, ul)
 import Html.Attributes exposing (href)
-import Rdf exposing (Graf, Sidelenke)
-import Set exposing (Set)
-import Sparql
+import Meny
+import Rdf exposing (Graf)
+import SparqlHefte
 
 
 type alias Side =
     { iri : String
     , turtleSti : String
-    , sider : List Sidelenke
     , eksempler : List Eksempel
     , klasseskjemaer : List Format
     }
@@ -30,71 +29,24 @@ lenke graf iri =
             text (Rdf.navn graf iri)
 
 
-visEmne : Graf -> Set String -> String -> Html msg
-visEmne graf forfedre iri =
-    let
-        besøkt =
-            Set.insert iri forfedre
-
-        under =
-            Rdf.emneBarn graf iri |> List.filter (\id -> not (Set.member id besøkt))
-    in
-    li []
-        (lenke graf iri
-            :: (if List.isEmpty under then
-                    []
-
-                else
-                    [ ul [] (List.map (visEmne graf besøkt) under) ]
-               )
-        )
-
-
-forside : Graf -> Html msg
-forside graf =
-    let
-        sider =
-            Dict.values graf.sider
-
-        sorter =
-            List.sortBy (Rdf.navn graf)
-
-        gruppe overskrift barn =
-            Html.section [ Html.Attributes.class "temarute" ]
-                [ h2 [] [ overskrift ]
-                , ul [] (List.map (\id -> li [] [ lenke graf id ]) (sorter barn))
-                ]
-
-        temaer =
-            sider |> List.filter .erEmne |> List.map .iri |> sorter
-
-        utenTema =
-            Rdf.utenEmne graf sider
-    in
-    main_ []
-        ([ nav [] [ a [ href "/" ] [ text "Temaoversikt" ], a [ href "/sparql" ] [ text "SPARQL" ] ]
-         , h1 [] [ text "Temaoversikt" ]
-         ]
-            ++ List.map (\id -> gruppe (lenke graf id) (Rdf.emneBarn graf id)) temaer
-            ++ (if List.isEmpty utenTema then
-                    []
-
-                else
-                    [ gruppe (text "Uten tema") utenTema ]
-               )
-        )
-
-
-view : (String -> msg) -> (String -> msg) -> { eksempel : String, klasse : String } -> Graf -> Side -> Html msg
-view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, klasseskjemaer } =
+view : msg -> (String -> msg) -> (String -> msg) -> { eksempel : String, klasse : String } -> Graf -> Side -> Html msg
+view åpne velgEksempel velgKlasse format graf { iri, turtleSti, eksempler, klasseskjemaer } =
     let
         erEmne =
             Dict.get iri graf.sider |> Maybe.map .erEmne |> Maybe.withDefault False
 
-        meny =
-            List.map (\id -> li [] [ lenke graf id ]) (Rdf.utenEmne graf sider)
-                ++ List.map (visEmne graf Set.empty) (Rdf.emneRot graf)
-                ++ [ li [] [ a [ href "/sparql" ] [ text "SPARQL" ] ] ]
+        klasserelasjon tittel klasser =
+            if List.isEmpty klasser then
+                []
+
+            else
+                let
+                    lenker =
+                        List.sortBy (Rdf.navn graf) klasser
+                            |> List.map (lenke graf)
+                            |> List.intersperse (text ", ")
+                in
+                [ p [] (text (tittel ++ ": ") :: lenker) ]
 
         visVerditype iriType =
             let
@@ -132,34 +84,21 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
                         Rdf.diagramFor graf iri
                 in
                 [ h2 [] [ text "Underemner og begreper" ]
-                , ul [] (List.map (visEmne graf (Set.singleton iri)) (List.filter ((/=) iri) (Rdf.emneBarn graf iri)))
+                , ul [] (Meny.underemner graf iri)
                 , h2 [] [ text "Diagram" ]
                 , p [] [ text "Begreper i temaet og underemnene, med relasjoner og nærmeste naboer." ]
                 , Diagram.view noder kanter
                 ]
 
             else
-                List.map (\id -> p [] [ text "Underklasse av: ", lenke graf id ]) (Rdf.overklasser graf iri)
+                klasserelasjon "Underklasse av" (Rdf.overklasser graf iri)
+                    ++ klasserelasjon "Har underklasser" (Rdf.underklasser graf iri)
                     ++ egenskaper "Egenskaper" (Rdf.direkteEgenskaper graf iri)
                     ++ egenskaper "Arvede egenskaper" (Rdf.arvedeEgenskaper graf iri)
 
-        spørreLenke =
-            Dict.get iri graf.sider
-                |> Maybe.map
-                    (\side ->
-                        details []
-                            [ summary [] [ text "SPARQL for denne siden" ]
-                            , p [] [ a [ href ("/sparql#" ++ side.sti) ] [ text "Åpne i SPARQL" ] ]
-                            , pre [ Html.Attributes.style "overflow-x" "auto" ] [ code [] [ text (Sparql.forSide side) ] ]
-                            ]
-                    )
-                |> Maybe.withDefault (text "")
     in
     main_ []
-        ([ nav []
-            [ a [ href "/" ] [ text "Temaoversikt" ]
-            , details [] [ summary [] [ text "Meny" ], ul [] meny ]
-            ]
+        ([ Meny.view åpne graf iri
          , p [ Html.Attributes.class "seriemerke" ]
             [ text
                 (if erEmne then
@@ -171,7 +110,7 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
             ]
          , h1 [] [ text (Rdf.navn graf iri) ]
          , p [] [ text (Rdf.beskrivelse graf iri) ]
-         , spørreLenke
+         , SparqlHefte.åpner åpne "SPARQL for denne siden"
          ]
             ++ innhold
             ++ (if List.isEmpty klasseskjemaer then
@@ -184,7 +123,7 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
                         )
                     ]
                )
-            ++ Eksempler.view velgEksempel format.eksempel eksempler
+            ++ Eksempler.view (Rdf.navn graf) velgEksempel format.eksempel eksempler
             ++ [ p [] [ text ("IRI: " ++ iri) ]
                , p []
                     [ a [ href turtleSti ] [ text "Turtle for denne siden" ]
