@@ -30,7 +30,7 @@
     ],
     "headers": [
       {
-        "source": "/elm.js",
+        "source": "**",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       },
       {
