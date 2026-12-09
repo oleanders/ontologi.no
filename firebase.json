@@ -26,7 +26,21 @@
       { "source": "/begrep/Bat", "destination": "/begrep/bat", "type": 302 },
       { "source": "/begrep/Bat.ttl", "destination": "/begrep/bat.ttl", "type": 302 },
       { "source": "/begrep/Gardsbruk", "destination": "/begrep/gardsbruk", "type": 302 },
-      { "source": "/begrep/Gardsbruk.ttl", "destination": "/begrep/gardsbruk.ttl", "type": 302 }
+      { "source": "/begrep/Gardsbruk.ttl", "destination": "/begrep/gardsbruk.ttl", "type": 302 },
+      { "source": "/begrep/Bibliotek", "destination": "/begrep/bibliotek", "type": 302 },
+      { "source": "/begrep/Bibliotek.ttl", "destination": "/begrep/bibliotek.ttl", "type": 302 },
+      { "source": "/begrep/Bibliotekmateriale", "destination": "/begrep/bibliotekmateriale", "type": 302 },
+      { "source": "/begrep/Bibliotekmateriale.ttl", "destination": "/begrep/bibliotekmateriale.ttl", "type": 302 },
+      { "source": "/begrep/Bok", "destination": "/begrep/bok", "type": 302 },
+      { "source": "/begrep/Bok.ttl", "destination": "/begrep/bok.ttl", "type": 302 },
+      { "source": "/begrep/Lydbok", "destination": "/begrep/lydbok", "type": 302 },
+      { "source": "/begrep/Lydbok.ttl", "destination": "/begrep/lydbok.ttl", "type": 302 },
+      { "source": "/begrep/Tidsskriftnummer", "destination": "/begrep/tidsskriftnummer", "type": 302 },
+      { "source": "/begrep/Tidsskriftnummer.ttl", "destination": "/begrep/tidsskriftnummer.ttl", "type": 302 },
+      { "source": "/begrep/Bibliotekeksemplar", "destination": "/begrep/bibliotekeksemplar", "type": 302 },
+      { "source": "/begrep/Bibliotekeksemplar.ttl", "destination": "/begrep/bibliotekeksemplar.ttl", "type": 302 },
+      { "source": "/begrep/Biblioteklan", "destination": "/begrep/biblioteklan", "type": 302 },
+      { "source": "/begrep/Biblioteklan.ttl", "destination": "/begrep/biblioteklan.ttl", "type": 302 }
     ],
     "headers": [
       {
