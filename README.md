@@ -95,8 +95,10 @@ Det tar med begreper fra underemner og de nærmeste naboklassene.
 Pilene viser underklasser og navngitte OWL-objektegenskaper mellom klassene.
 Diagrammet viser modellens relasjoner, ikke faktiske personer, dyr eller ting.
 
-På en begreps- eller temaside kan du åpne «SPARQL for denne siden» for å se
-spørringen. «Åpne i SPARQL» tar den med til en egen, redigerbar side.
+«SPARQL» åpner et hefte over forsiden. På begreps- og temasidene åpner
+«SPARQL for denne siden» heftet med en spørring for det valgte begrepet eller temaet.
+Spørringen starter mens heftet åpnes. Du kan redigere den og velge «Kjør spørring»
+for å se det nye resultatet. Escape eller «Lukk» lukker heftet.
 Comunica kjører der i en nettleserarbeider og leser bare `/ontologi.ttl`.
 Prøv SELECT (tabell), ASK (sant eller usant), CONSTRUCT eller DESCRIBE
 (tripler). Spørringene endrer ikke data. Eksempelfilene er ikke med i

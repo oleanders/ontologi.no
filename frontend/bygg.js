@@ -56,8 +56,11 @@ const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
 ).map(({ subject }) => subject.value));
 const eksemplerPerKlasse = await lesEksempler(klasser, egenskapsIrier);
 await Bun.write("dist/stil.css", Bun.file("frontend/stil.css"));
-for (const fil of new Bun.Glob("*").scanSync("frontend/fonter")) {
-  await Bun.write(`dist/fonter/${fil}`, Bun.file(`frontend/fonter/${fil}`));
+await Bun.write("dist/sparql-omslag.jpg", Bun.file("frontend/sparql-omslag.jpg"));
+for (const mønster of ["fonter/*", "temabilder/*.webp"]) {
+  for (const fil of new Bun.Glob(mønster).scanSync("frontend")) {
+    await Bun.write(`dist/${fil}`, Bun.file(`frontend/${fil}`));
+  }
 }
 
 function appSkall(navn, turtleSti) {
@@ -67,6 +70,18 @@ function appSkall(navn, turtleSti) {
 <p id="lastefeil" hidden>Kunne ikke laste visningen. ${lenker}</p>
 <script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
 }
+
+const kobleSparql = `let motor;
+  app.ports.kjorSparql.subscribe(async tekst => {
+    try {
+      motor ??= import("/sparql.js").then(modul =>
+        modul.opprettSpørremotor(resultat => app.ports.mottaSparql.send(resultat)));
+      (await motor)(tekst);
+    } catch {
+      motor = undefined;
+      app.ports.mottaSparql.send({ feil: "Kunne ikke laste spørremotoren." });
+    }
+  });`;
 
 async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
   const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseTurtle, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
@@ -78,6 +93,7 @@ async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${htmlTekst(navn)} | Min ontologi</title>
 <link rel="stylesheet" href="/stil.css">
+<link rel="preload" as="image" href="/sparql-omslag.jpg" media="(prefers-reduced-motion: no-preference)" fetchpriority="low">
 </head>
 <body>
 ${appSkall(navn, turtleSti)}
@@ -88,6 +104,21 @@ if (window.Elm) {
   const app = Elm.Main.init({node: document.getElementById("app"), flags});
   app.ports.lagreReplikk.subscribe(tekst => {
     try { sessionStorage.setItem("ontologi.sisteReplikk", tekst); } catch {}
+  });
+  let åpning = 0;
+  app.ports.apneHefte.subscribe(async () => {
+    const nummer = ++åpning;
+    const dialog = document.getElementById("sparql-hefte");
+    const bok = dialog.querySelector(".heftebok");
+    dialog.showModal();
+    bok.scrollTop = 0;
+    const vending = bok.querySelector(".hefteblad").getAnimations()[0];
+    bok.inert = Boolean(vending);
+    if (vending) {
+      // Escape eller endret bevegelsesinnstilling kan avbryte vendingen.
+      await vending.finished.catch(() => {});
+      if (nummer === åpning) bok.inert = false;
+    }
   });
   function lagre(nøkkel, format) {
     try { localStorage.setItem(nøkkel, format); } catch {}
@@ -104,6 +135,7 @@ if (window.Elm) {
   }
   lesFormat();
   window.addEventListener("pageshow", event => { if (event.persisted) lesFormat(); });
+  ${kobleSparql}
 }
 </script>
 </body>
@@ -159,18 +191,11 @@ await Bun.write("dist/sparql.html", `<!doctype html>
 ${appSkall("SPARQL", "/ontologi.ttl")}
 <script type="module">
   const sti = window.location.hash.slice(1);
-  const modul = await import("/sparql.js").catch(() => null);
   const app = Elm.Main.init({
     node: document.getElementById("app"),
     flags: { ...${sparqlFlagg}, sparqlKontekst: sti },
   });
-  if (modul) {
-    modul.kobleTilSparql(app);
-  } else {
-    app.ports.kjorSparql.subscribe(() => app.ports.mottaSparql.send({
-      feil: "Kunne ikke laste spørremotoren.",
-    }));
-  }
+  ${kobleSparql}
 </script>
 </body>
 </html>

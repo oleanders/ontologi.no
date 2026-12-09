@@ -5,11 +5,14 @@ import Browser
 import Eksempler exposing (Eksempel)
 import Klasseformater
 import Html exposing (Html)
+import Html.Lazy
 import Random
 import Rdf exposing (Graf, Sidelenke, Utsagn)
 import Sparql
+import SparqlHefte
 import SparqlPort
 import SparqlResultat
+import Temaoversikt
 import Toppfelt
 
 
@@ -29,10 +32,14 @@ type alias ValgteFormater =
     { eksempel : String, klasse : String }
 
 
-type Modell
+type alias Modell =
+    { side : Side, sparql : Sparql.Modell }
+
+
+type Side
     = Forside Graf (Maybe String)
     | Begrep Begrepsside.Side Graf ValgteFormater
-    | Spørring Sparql.Modell
+    | Spørreside
 
 
 type Melding
@@ -40,6 +47,7 @@ type Melding
     | VelgKlasseformat String
     | GjenopprettFormat ValgteFormater
     | ReplikkTrukket String
+    | ÅpneHefte
     | SparqlMelding Sparql.Melding
     | SparqlSvar SparqlResultat.Svar
 
@@ -68,9 +76,27 @@ main =
 
 init : Flagg -> ( Modell, Cmd Melding )
 init flagg =
+    let
+        ( side, kommando ) =
+            initSide flagg
+
+        sti =
+            case flagg.sparqlKontekst of
+                Just kontekst ->
+                    kontekst
+
+                Nothing ->
+                    List.filter (\s -> s.iri == flagg.iri) flagg.sider
+                        |> List.head |> Maybe.map .sti |> Maybe.withDefault ""
+    in
+    ( { side = side, sparql = Sparql.init flagg.sider sti }, kommando )
+
+
+initSide : Flagg -> ( Side, Cmd Melding )
+initSide flagg =
     case flagg.sparqlKontekst of
-        Just sti ->
-            ( Spørring (Sparql.init flagg.sider sti), Cmd.none )
+        Just _ ->
+            ( Spørreside, Cmd.none )
 
         Nothing ->
             let
@@ -86,7 +112,6 @@ init flagg =
                 ( Begrep
                     { iri = flagg.iri
                     , turtleSti = flagg.turtleSti
-                    , sider = flagg.sider
                     , eksempler = flagg.eksempler
                     , klasseskjemaer =
                         flagg.klasseTurtle
@@ -101,54 +126,79 @@ init flagg =
 
 view : Modell -> Html Melding
 view modell =
-    case modell of
+    Html.div []
+        [ Html.Lazy.lazy visSide modell.side
+        , case modell.side of
+            Spørreside ->
+                Html.map SparqlMelding (Sparql.view modell.sparql)
+
+            _ ->
+                Html.map SparqlMelding (Html.Lazy.lazy SparqlHefte.view modell.sparql)
+        ]
+
+
+visSide : Side -> Html Melding
+visSide sidevisning =
+    case sidevisning of
         Forside graf replikk ->
-            Html.div [] [ Toppfelt.view (Toppfelt.Stort replikk), Begrepsside.forside graf ]
+            Html.div [] [ Toppfelt.view (Toppfelt.Stort replikk), Temaoversikt.view ÅpneHefte graf ]
 
         Begrep side graf format ->
-            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Begrepsside.view VelgFormat VelgKlasseformat format graf side ]
+            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Begrepsside.view ÅpneHefte VelgFormat VelgKlasseformat format graf side ]
 
-        Spørring sparql ->
-            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Html.map SparqlMelding (Sparql.view sparql) ]
+        Spørreside ->
+            Toppfelt.view Toppfelt.Kompakt
 
 
 update : Melding -> Modell -> ( Modell, Cmd Melding )
 update melding modell =
-    case ( melding, modell ) of
+    case ( melding, modell.side ) of
         ( ReplikkTrukket replikk, Forside graf _ ) ->
-            ( Forside graf (Just replikk), lagreReplikk replikk )
+            ( { modell | side = Forside graf (Just replikk) }, lagreReplikk replikk )
 
         ( VelgFormat format, Begrep side graf valgte ) ->
-            ( Begrep side graf { valgte | eksempel = format }, lagreFormat format )
+            ( { modell | side = Begrep side graf { valgte | eksempel = format } }, lagreFormat format )
 
         ( VelgKlasseformat format, Begrep side graf valgte ) ->
-            ( Begrep side graf { valgte | klasse = format }, lagreKlasseformat format )
+            ( { modell | side = Begrep side graf { valgte | klasse = format } }, lagreKlasseformat format )
 
         ( GjenopprettFormat format, Begrep side graf _ ) ->
-            ( Begrep side graf format, Cmd.none )
+            ( { modell | side = Begrep side graf format }, Cmd.none )
 
-        ( SparqlMelding handling, Spørring sparql ) ->
+        ( ÅpneHefte, _ ) ->
             let
-                ( ny, forespørsel ) =
-                    Sparql.update handling sparql
+                ( ny, kjør ) =
+                    oppdaterSparql Sparql.Kjør modell
             in
-            ( Spørring ny, Maybe.map SparqlPort.kjorSparql forespørsel |> Maybe.withDefault Cmd.none )
+            ( ny, Cmd.batch [ SparqlPort.apneHefte (), kjør ] )
 
-        ( SparqlSvar svar, Spørring sparql ) ->
-            ( Spørring (Sparql.motta svar sparql), Cmd.none )
+        ( SparqlMelding handling, _ ) ->
+            oppdaterSparql handling modell
+
+        ( SparqlSvar svar, _ ) ->
+            ( { modell | sparql = Sparql.motta svar modell.sparql }, Cmd.none )
 
         _ ->
             ( modell, Cmd.none )
 
 
+oppdaterSparql : Sparql.Melding -> Modell -> ( Modell, Cmd Melding )
+oppdaterSparql handling modell =
+    let
+        ( ny, forespørsel ) =
+            Sparql.update handling modell.sparql
+    in
+    ( { modell | sparql = ny }, Maybe.map SparqlPort.kjorSparql forespørsel |> Maybe.withDefault Cmd.none )
+
+
 subscriptions : Modell -> Sub Melding
 subscriptions modell =
-    case modell of
-        Spørring _ ->
-            SparqlPort.mottaSparql (SparqlResultat.les >> SparqlSvar)
+    Sub.batch
+        [ SparqlPort.mottaSparql (SparqlResultat.les >> SparqlSvar)
+        , case modell.side of
+            Begrep _ _ _ ->
+                lagretFormat GjenopprettFormat
 
-        Begrep _ _ _ ->
-            lagretFormat GjenopprettFormat
-
-        Forside _ _ ->
-            Sub.none
+            _ ->
+                Sub.none
+        ]

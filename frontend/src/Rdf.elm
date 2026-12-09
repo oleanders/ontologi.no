@@ -1,4 +1,4 @@
-module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, xsd, objekter, alleVia, lesNorsk, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, utenEmne, verdityper)
+module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, xsd, objekter, alleVia, lesNorsk, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, underklasser, utenEmne, verdityper)
 
 import Dict exposing (Dict)
 import Set exposing (Set)
@@ -147,6 +147,11 @@ emneBarn graf iri =
 overklasser : Graf -> String -> List String
 overklasser graf =
     objekter graf (rdfs ++ "subClassOf")
+
+
+underklasser : Graf -> String -> List String
+underklasser graf =
+    innkommende graf (rdfs ++ "subClassOf")
 
 
 alleVia : (String -> List String) -> String -> Set String
