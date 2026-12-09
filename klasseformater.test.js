@@ -36,3 +36,9 @@ test("Besetning tar med Sau, også feltene som mangler i eksempeldataene", () =>
   expect(linkml.classes.Sau.attributes.fodselsdatoForSau.range).toBe("date");
   expect(linkml.classes.Person).toBeUndefined();
 });
+
+test("Turtle vises først, og formatet beholder prefiksene", () => {
+  const turtle = "@prefix begrep: <https://ontologi.no/begrep/> .\n\nbegrep:Person a <http://www.w3.org/2002/07/owl#Class> .\n";
+  const formater = klasseformater(graf, begrep + "Person", begrep, turtle);
+  expect(formater[0]).toEqual({ navn: "Turtle", kode: turtle.trimEnd() });
+});

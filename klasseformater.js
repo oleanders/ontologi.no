@@ -86,9 +86,9 @@ export function klasseformater(graf, iri, begrep, turtle) {
   const lokaleReferanser = (felt, verdi) =>
     felt === "$ref" ? verdi.replace(apiRef, "#/$defs/") : verdi;
   return [
+    { navn: "Turtle", kode: turtle.trimEnd() },
     { navn: "OpenAPI", kode: JSON.stringify(openapi, null, 2) },
     { navn: "LinkML", kode: Bun.YAML.stringify(linkml, null, 2).trimEnd() },
     { navn: "JSON Schema", kode: JSON.stringify(jsonSkjema, lokaleReferanser, 2) },
-    { navn: "Turtle", kode: turtle.trimEnd() },
   ];
 }

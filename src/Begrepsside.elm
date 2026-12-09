@@ -181,7 +181,7 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
                 else
                     [ Html.section [ Html.Attributes.class "klassedefinisjon" ]
                         (h2 [] [ text "Klassedefinisjon" ]
-                            :: Formatvalg.view "Format for klassedefinisjonen" velgKlasse format.klasse klasseskjemaer
+                            :: Formatvalg.klasse "Format for klassedefinisjonen" velgKlasse format.klasse klasseskjemaer
                         )
                     ]
                )
