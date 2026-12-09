@@ -198,8 +198,8 @@ begrep:eiesAvPerson a owl:ObjectProperty ;
 # Vedlikehold
 
 begrep:Service a owl:Class ;
-    rdfs:label "Service"@nb ;
-    rdfs:comment "En utført vedlikeholdsjobb på en eiendel, for eksempel et oljeskift."@nb ;
+    rdfs:label "Vedlikehold"@nb ;
+    rdfs:comment "En anledning der det er utført én eller flere vedlikeholdsoppgaver på en eiendel, for eksempel oljeskift eller smøring."@nb ;
     dcterms:subject tema:landbruk, tema:private-eiendeler .
 
 begrep:Maleravlesning a owl:Class ;
@@ -208,26 +208,26 @@ begrep:Maleravlesning a owl:Class ;
     dcterms:subject tema:landbruk, tema:private-eiendeler .
 
 begrep:servicePaEiendel a owl:ObjectProperty ;
-    rdfs:label "Service på eiendel"@nb ;
-    rdfs:comment "Eiendelen det ble utført service på."@nb ;
+    rdfs:label "Vedlikehold på eiendel"@nb ;
+    rdfs:comment "Eiendelen det ble utført vedlikehold på."@nb ;
     rdfs:domain begrep:Service ;
     rdfs:range begrep:Eiendel .
 
 begrep:servicedato a owl:DatatypeProperty ;
-    rdfs:label "Servicedato"@nb ;
-    rdfs:comment "Datoen servicen ble utført, ikke datoen den ble registrert."@nb ;
+    rdfs:label "Vedlikeholdsdato"@nb ;
+    rdfs:comment "Datoen vedlikeholdet ble utført, ikke datoen det ble registrert."@nb ;
     rdfs:domain begrep:Service ;
     rdfs:range xsd:date .
 
 begrep:servicearbeid a owl:DatatypeProperty ;
     rdfs:label "Utført arbeid"@nb ;
-    rdfs:comment "En jobb som ble utført under servicen. Oppgi gjerne flere jobber hver for seg."@nb ;
+    rdfs:comment "En oppgave som ble utført under vedlikeholdet. Flere oppgaver kan registreres hver for seg."@nb ;
     rdfs:domain begrep:Service ;
     rdfs:range xsd:string .
 
 begrep:avlestVedService a owl:ObjectProperty ;
-    rdfs:label "Avlest ved service"@nb ;
-    rdfs:comment "Servicen avlesningen ble gjort i forbindelse med. En service kan ha høyst én slik avlesning."@nb ;
+    rdfs:label "Avlest ved vedlikehold"@nb ;
+    rdfs:comment "Vedlikeholdet avlesningen ble gjort i forbindelse med. Hver vedlikeholdshendelse kan ha høyst én slik avlesning."@nb ;
     rdfs:domain begrep:Maleravlesning ;
     rdfs:range begrep:Service .
 

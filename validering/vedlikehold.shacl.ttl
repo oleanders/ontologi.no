@@ -12,7 +12,7 @@ validering:Service a sh:NodeShape ;
         sh:path [ sh:inversePath begrep:avlestVedService ] ;
         sh:maxCount 1 ;
         sh:class begrep:Maleravlesning ;
-        sh:message "En service kan ha høyst én avlesning."@nb
+        sh:message "En vedlikeholdshendelse kan ha høyst én avlesning."@nb
     ] .
 
 validering:Maleravlesning a sh:NodeShape ;
@@ -31,7 +31,7 @@ validering:Maleravlesning a sh:NodeShape ;
         [ sh:property [
             sh:path ( begrep:avlestVedService begrep:servicePaEiendel ) ;
             sh:equals begrep:avlesningForEiendel ;
-            sh:message "Avlesningen og servicen må gjelde samme eiendel."@nb
+            sh:message "Avlesningen og vedlikeholdet må gjelde samme eiendel."@nb
         ] ]
     ) .
 
