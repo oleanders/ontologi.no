@@ -6,6 +6,9 @@ En modell av verden slik jeg ser den. Jeg redigerer begrepene i `ontologi.ttl`.
 Bygget leser Turtle-fila og gir alle RDF-utsagn til Elm som startdata.
 Elm velger hva som vises. Uten JavaScript er det fortsatt en lenke til Turtle.
 
+Webappen ligger i `frontend/`, med Elm-kode i `frontend/src/`, stilark, fonter,
+byggeskript og tester. Kjør Bun-kommandoene fra repoets rot.
+
 ## Kjør lokalt
 
 Med Bun og en Node.js-versjon som støttes av Firebase CLI:

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { kjorSparql, lesGraf } from "./dist/sparql-worker.js";
+import { kjorSparql, lesGraf } from "../dist/sparql-worker.js";
 
 const graf = lesGraf(`
   @prefix e: <https://example.org/> .

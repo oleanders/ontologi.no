@@ -102,20 +102,28 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
                     "http://www.w3.org/2001/XMLSchema#"
             in
             if String.startsWith xsd iriType then
-                code [] [ text ("xsd:" ++ String.dropLeft (String.length xsd) iriType) ]
+                code [ Html.Attributes.class "verditype" ] [ text ("xsd:" ++ String.dropLeft (String.length xsd) iriType) ]
 
             else
-                lenke graf iriType
+                Html.span [ Html.Attributes.class "verditype" ] [ lenke graf iriType ]
 
         visEgenskap id =
-            li []
-                ([ text (Rdf.navn graf id) ]
-                    ++ List.concatMap (\iriType -> [ text " (", visVerditype iriType, text ")" ]) (Rdf.verdityper graf id)
-                    ++ [ text (": " ++ Rdf.beskrivelse graf id) ]
-                )
+            Html.div []
+                [ Html.dt []
+                    (Html.strong [] [ text (Rdf.navn graf id) ]
+                        :: List.map visVerditype (Rdf.verdityper graf id)
+                    )
+                , Html.dd [] [ text (Rdf.beskrivelse graf id) ]
+                ]
 
         egenskaper tittel liste =
-            [ h2 [] [ text tittel ], ul [] (List.map visEgenskap liste) ]
+            if List.isEmpty liste then
+                []
+
+            else
+                [ h2 [ Html.Attributes.id (String.toLower tittel |> String.replace " " "-") ] [ text tittel ]
+                , Html.dl [ Html.Attributes.class "egenskapsliste" ] (List.map visEgenskap liste)
+                ]
 
         innhold =
             if erEmne then
@@ -131,18 +139,9 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
                 ]
 
             else
-                let
-                    arvede =
-                        Rdf.arvedeEgenskaper graf iri
-                in
                 List.map (\id -> p [] [ text "Underklasse av: ", lenke graf id ]) (Rdf.overklasser graf iri)
                     ++ egenskaper "Egenskaper" (Rdf.direkteEgenskaper graf iri)
-                    ++ (if List.isEmpty arvede then
-                            []
-
-                        else
-                            egenskaper "Arvede egenskaper" arvede
-                       )
+                    ++ egenskaper "Arvede egenskaper" (Rdf.arvedeEgenskaper graf iri)
 
         spørreLenke =
             Dict.get iri graf.sider

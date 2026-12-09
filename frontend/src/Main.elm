@@ -5,9 +5,11 @@ import Browser
 import Eksempler exposing (Eksempel)
 import Formatvalg exposing (Format)
 import Html exposing (Html)
+import Random
 import Rdf exposing (Graf, Sidelenke, Utsagn)
 import Sparql
 import SparqlPort
+import Toppfelt
 
 
 type alias Flagg =
@@ -18,6 +20,7 @@ type alias Flagg =
     , eksempler : List Eksempel
     , klasseskjemaer : List Format
     , sparqlKontekst : Maybe String
+    , forrigeReplikk : Maybe String
     }
 
 
@@ -26,7 +29,7 @@ type alias ValgteFormater =
 
 
 type Modell
-    = Forside Graf
+    = Forside Graf (Maybe String)
     | Begrep Begrepsside.Side Graf ValgteFormater
     | Spørring Sparql.Modell
 
@@ -35,11 +38,15 @@ type Melding
     = VelgFormat String
     | VelgKlasseformat String
     | GjenopprettFormat ValgteFormater
+    | ReplikkTrukket String
     | SparqlMelding Sparql.Melding
     | SparqlSvar Sparql.Svar
 
 
 port lagreFormat : String -> Cmd msg
+
+
+port lagreReplikk : String -> Cmd msg
 
 
 port lagreKlasseformat : String -> Cmd msg
@@ -69,34 +76,39 @@ init flagg =
                 graf =
                     Rdf.fraUtsagn flagg.sider flagg.utsagn
             in
-            ( if String.isEmpty flagg.iri then
-                Forside graf
+            if String.isEmpty flagg.iri then
+                ( Forside graf Nothing
+                , Random.generate ReplikkTrukket (Toppfelt.trekkReplikk flagg.forrigeReplikk)
+                )
 
-              else
-                Begrep
+            else
+                ( Begrep
                     { iri = flagg.iri, turtleSti = flagg.turtleSti, sider = flagg.sider, eksempler = flagg.eksempler, klasseskjemaer = flagg.klasseskjemaer }
                     graf
                     { eksempel = "", klasse = "" }
-            , Cmd.none
-            )
+                , Cmd.none
+                )
 
 
 view : Modell -> Html Melding
 view modell =
     case modell of
-        Forside graf ->
-            Begrepsside.forside graf
+        Forside graf replikk ->
+            Html.div [] [ Toppfelt.view (Toppfelt.Stort replikk), Begrepsside.forside graf ]
 
         Begrep side graf format ->
-            Begrepsside.view VelgFormat VelgKlasseformat format graf side
+            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Begrepsside.view VelgFormat VelgKlasseformat format graf side ]
 
         Spørring sparql ->
-            Html.map SparqlMelding (Sparql.view sparql)
+            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Html.map SparqlMelding (Sparql.view sparql) ]
 
 
 update : Melding -> Modell -> ( Modell, Cmd Melding )
 update melding modell =
     case ( melding, modell ) of
+        ( ReplikkTrukket replikk, Forside graf _ ) ->
+            ( Forside graf (Just replikk), lagreReplikk replikk )
+
         ( VelgFormat format, Begrep side graf valgte ) ->
             ( Begrep side graf { valgte | eksempel = format }, lagreFormat format )
 
@@ -129,5 +141,5 @@ subscriptions modell =
         Begrep _ _ _ ->
             lagretFormat GjenopprettFormat
 
-        Forside _ ->
+        Forside _ _ ->
             Sub.none
