@@ -17,6 +17,8 @@ jobs:
     name: Turtle, lint og Elm-bygg
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      preview_url: ${{ steps.lenke.outputs.url }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -40,9 +42,11 @@ jobs:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY_EIDJORD }}
 
       - name: Vis lenke til forhåndsvisningen
+        id: lenke
         if: steps.preview.outcome == 'success'
         run: |
           url=$(jq -er '.result["ontologi-no"].url' preview-result.json)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "[Åpne forhåndsvisningen]($url)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publiser til produksjon
@@ -52,3 +56,30 @@ jobs:
           args: deploy --project eidjord --only hosting:ontologi-no --non-interactive
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY_EIDJORD }}
+
+  kommenter:
+    name: Lenke i pull request
+    needs: sjekk
+    if: github.event_name == 'pull_request' && needs.sjekk.outputs.preview_url != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Opprett eller oppdater forhåndsvisningskommentaren
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMMER: ${{ github.event.pull_request.number }}
+          PREVIEW_URL: ${{ needs.sjekk.outputs.preview_url }}
+        run: |
+          sti="repos/$GITHUB_REPOSITORY/issues/$PR_NUMMER/comments"
+          markor='<!-- ontologi-firebase-preview -->'
+          id=$(gh api --paginate "$sti?per_page=100" | jq -sr --arg markor "$markor" '
+            first(.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($markor))) | .id) // empty')
+
+          printf '%s\n\n[Åpne forhåndsvisningen på Firebase](%s)\n' "$markor" "$PREVIEW_URL" > kommentar.md
+          if [[ -n "$id" ]]; then
+            gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@kommentar.md
+          else
+            gh api --silent --method POST "$sti" -F body=@kommentar.md
+          fi

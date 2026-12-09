@@ -1,16 +1,9 @@
-import { Parser, Store, Writer } from "n3";
+import { Parser, Writer } from "n3";
 import { lesEksempler } from "./eksempler.js";
-import { klasseformater } from "./klasseformater.js";
+import { ledd } from "./rdf-ledd.js";
 
 const turtle = await Bun.file("ontologi.ttl").text();
-const ledd = ({ termType, value, language, datatype }) => ({
-  slag: termType,
-  verdi: value,
-  språk: language || null,
-  datatype: datatype?.value ?? null,
-});
 const tripler = new Parser({ format: "Turtle" }).parse(turtle);
-const graf = new Store(tripler);
 const utsagn = tripler.map(
   ({ subject, predicate, object }) => ({
     subjekt: ledd(subject),
@@ -55,39 +48,57 @@ if (new Set(sider.map(({ sti }) => sti)).size !== sider.length) {
   throw new Error("To begreper gir samme nettadresse.");
 }
 
-const etiketter = new Map(tripler.filter(({ predicate, object }) =>
-  predicate.value === rdfs + "label" && object.language === "nb"
-).map(({ subject, object }) => [subject.value, object.value]));
 const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
   predicate.value === rdfType && [
     "http://www.w3.org/2002/07/owl#DatatypeProperty",
     "http://www.w3.org/2002/07/owl#ObjectProperty",
   ].includes(object.value)
 ).map(({ subject }) => subject.value));
-const eksemplerPerKlasse = await lesEksempler(begrep, klasser, etiketter, egenskapsIrier);
+const eksemplerPerKlasse = await lesEksempler(klasser, egenskapsIrier);
 await Bun.write("dist/stil.css", Bun.file("frontend/stil.css"));
-for (const fil of new Bun.Glob("*").scanSync("frontend/fonter")) {
-  await Bun.write(`dist/fonter/${fil}`, Bun.file(`frontend/fonter/${fil}`));
+await Bun.write("dist/sparql-omslag.jpg", Bun.file("frontend/sparql-omslag.jpg"));
+for (const mønster of ["fonter/*", "temabilder/*.webp"]) {
+  for (const fil of new Bun.Glob(mønster).scanSync("frontend")) {
+    await Bun.write(`dist/${fil}`, Bun.file(`frontend/${fil}`));
+  }
 }
+
+const sidemeta = `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffcf24">`;
 
 function appSkall(navn, turtleSti) {
   const lenker = `<a href="/">Ontologi.no</a> · <a href="${turtleSti}">Last ned Turtle</a>`;
-  return `<div id="app"></div>
+  return `<div class="sideark">
+<div id="app"></div>
 <noscript><main><h1>${htmlTekst(navn)}</h1><p>Visningen trenger JavaScript.</p>${lenker}</main></noscript>
 <p id="lastefeil" hidden>Kunne ikke laste visningen. ${lenker}</p>
+</div>
 <script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
 }
 
-async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseskjemaer, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
+const kobleSparql = `let motor;
+  app.ports.kjorSparql.subscribe(async tekst => {
+    try {
+      motor ??= import("/sparql.js").then(modul =>
+        modul.opprettSpørremotor(resultat => app.ports.mottaSparql.send(resultat)));
+      (await motor)(tekst);
+    } catch {
+      motor = undefined;
+      app.ports.mottaSparql.send({ feil: "Kunne ikke laste spørremotoren." });
+    }
+  });`;
+
+async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseTurtle, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${sidemeta}
 <title>${htmlTekst(navn)} | Min ontologi</title>
 <link rel="stylesheet" href="/stil.css">
+<link rel="preload" as="image" href="/sparql-omslag.jpg" media="(prefers-reduced-motion: no-preference)" fetchpriority="low">
 </head>
 <body>
 ${appSkall(navn, turtleSti)}
@@ -98,6 +109,21 @@ if (window.Elm) {
   const app = Elm.Main.init({node: document.getElementById("app"), flags});
   app.ports.lagreReplikk.subscribe(tekst => {
     try { sessionStorage.setItem("ontologi.sisteReplikk", tekst); } catch {}
+  });
+  let åpning = 0;
+  app.ports.apneHefte.subscribe(async () => {
+    const nummer = ++åpning;
+    const dialog = document.getElementById("sparql-hefte");
+    const bok = dialog.querySelector(".heftebok");
+    dialog.showModal();
+    bok.scrollTop = 0;
+    const vending = bok.querySelector(".hefteblad").getAnimations()[0];
+    bok.inert = Boolean(vending);
+    if (vending) {
+      // Escape eller endret bevegelsesinnstilling kan avbryte vendingen.
+      await vending.finished.catch(() => {});
+      if (nummer === åpning) bok.inert = false;
+    }
   });
   function lagre(nøkkel, format) {
     try { localStorage.setItem(nøkkel, format); } catch {}
@@ -114,6 +140,7 @@ if (window.Elm) {
   }
   lesFormat();
   window.addEventListener("pageshow", event => { if (event.persisted) lesFormat(); });
+  ${kobleSparql}
 }
 </script>
 </body>
@@ -151,17 +178,16 @@ for (const { iri, sti, erEmne } of sider) {
     writer.end((feil, ttl) => feil ? reject(feil) : resolve(ttl));
   });
   await Bun.write(`dist${turtleSti}`, ttl);
-  await skrivSide(sti, navn, iri, turtleSti, erEmne ? [] : klasseformater(graf, iri, begrep, ttl));
+  await skrivSide(sti, navn, iri, turtleSti, erEmne ? null : ttl.trimEnd());
 }
 
 await Bun.write("dist/ontologi.ttl", turtle);
 
-const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseskjemaer: [], forrigeReplikk: null }).replaceAll("<", "\\u003c");
+const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseTurtle: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 await Bun.write("dist/sparql.html", `<!doctype html>
 <html lang="nb">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${sidemeta}
 <title>SPARQL | Min ontologi</title>
 <link rel="stylesheet" href="/stil.css">
 </head>
@@ -169,18 +195,11 @@ await Bun.write("dist/sparql.html", `<!doctype html>
 ${appSkall("SPARQL", "/ontologi.ttl")}
 <script type="module">
   const sti = window.location.hash.slice(1);
-  const modul = await import("/sparql.js").catch(() => null);
   const app = Elm.Main.init({
     node: document.getElementById("app"),
     flags: { ...${sparqlFlagg}, sparqlKontekst: sti },
   });
-  if (modul) {
-    modul.kobleTilSparql(app);
-  } else {
-    app.ports.kjorSparql.subscribe(() => app.ports.mottaSparql.send({
-      kolonner: [], rader: [], avkortet: false, feil: "Kunne ikke laste spørremotoren.",
-    }));
-  }
+  ${kobleSparql}
 </script>
 </body>
 </html>

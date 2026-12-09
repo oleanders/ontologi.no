@@ -1,22 +1,13 @@
 import { QueryEngine } from "@comunica/query-sparql-rdfjs-lite";
 import { Parser, Store } from "n3";
 
+import { ledd } from "./rdf-ledd.js";
+
 const maksRader = 200;
 const motor = new QueryEngine();
 
 export function lesGraf(turtle, baseIRI) {
   return new Store(new Parser({ format: "Turtle", baseIRI }).parse(turtle));
-}
-
-function visLedd(ledd) {
-  if (!ledd) return "—";
-  if (ledd.termType === "BlankNode") return "_:" + ledd.value;
-  if (ledd.termType !== "Literal") return ledd.value;
-
-  const datatype = ledd.datatype.value;
-  if (ledd.language) return JSON.stringify(ledd.value) + "@" + ledd.language;
-  if (datatype === "http://www.w3.org/2001/XMLSchema#string") return JSON.stringify(ledd.value);
-  return JSON.stringify(ledd.value) + "^^<" + datatype + ">";
 }
 
 async function lesRader(strøm, visRad) {
@@ -42,21 +33,16 @@ export async function kjorSparql(graf, sporring) {
   switch (resultat.resultType) {
     case "bindings": {
       const { variables } = await resultat.metadata();
-      const kolonner = variables.map((variabel) => variabel.value);
       return {
-        kolonner,
-        ...await lesRader(await resultat.execute(), (rad) => variables.map((variabel) => visLedd(rad.get(variabel)))),
-        feil: "",
+        variabler: variables.map(variabel => variabel.value),
+        ...await lesRader(await resultat.execute(), rad =>
+          variables.map(variabel => rad.has(variabel) ? ledd(rad.get(variabel)) : null)),
       };
     }
     case "quads":
-      return {
-        kolonner: ["Subjekt", "Predikat", "Objekt"],
-        ...await lesRader(await resultat.execute(), ({ subject, predicate, object }) => [subject, predicate, object].map(visLedd)),
-        feil: "",
-      };
+      return lesRader(await resultat.execute(), ({ subject, predicate, object }) => [subject, predicate, object].map(ledd));
     case "boolean":
-      return { kolonner: ["Svar"], rader: [[await resultat.execute() ? "Sant" : "Usant"]], avkortet: false, feil: "" };
+      return { boolsk: await resultat.execute() };
     default:
       throw new Error("Bare lesespørringer er støttet: SELECT, ASK, CONSTRUCT og DESCRIBE.");
   }
@@ -76,7 +62,7 @@ if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScop
       graf ??= await hentGraf();
       self.postMessage(await kjorSparql(graf, data));
     } catch (feil) {
-      self.postMessage({ kolonner: [], rader: [], avkortet: false, feil: feil.message });
+      self.postMessage({ feil: feil.message });
     }
   };
 }

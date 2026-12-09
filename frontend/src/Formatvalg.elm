@@ -6,12 +6,12 @@ import Html.Events exposing (onClick)
 
 
 type alias Format =
-    { navn : String, kode : String }
+    { navn : String, kode : () -> String }
 
 
 view : String -> (String -> msg) -> String -> List Format -> List (Html msg)
 view =
-    visMed (\format -> [ kodeblokk format.kode ])
+    visMed (\format -> [ kodeblokk (format.kode ()) ])
 
 
 klasse : String -> (String -> msg) -> String -> List Format -> List (Html msg)
@@ -19,10 +19,10 @@ klasse =
     visMed
         (\format ->
             if format.navn == "Turtle" then
-                visTurtle format.kode
+                visTurtle (format.kode ())
 
             else
-                [ kodeblokk format.kode ]
+                [ kodeblokk (format.kode ()) ]
         )
 
 
@@ -35,7 +35,7 @@ visMed visKode etikett velg foretrukket formater =
                     format
 
                 [] ->
-                    List.head formater |> Maybe.withDefault { navn = "", kode = "" }
+                    List.head formater |> Maybe.withDefault { navn = "", kode = always "" }
 
         knapp format =
             button
