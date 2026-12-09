@@ -58,7 +58,7 @@ begrep:poststed a owl:DatatypeProperty, owl:FunctionalProperty ;
 
 tema:emner a skos:ConceptScheme ;
     skos:prefLabel "Emner"@nb ;
-    skos:hasTopConcept tema:landbruk, tema:private-eiendeler .
+    skos:hasTopConcept tema:landbruk, tema:private-eiendeler, tema:bibliotek .
 
 tema:landbruk a skos:Concept ;
     skos:prefLabel "Landbruk"@nb ;
@@ -288,3 +288,132 @@ begrep:avlestKilometerstand a owl:DatatypeProperty ;
     rdfs:comment "Samlet kjørelengde på telleren ved avlesningen, oppgitt i kilometer."@nb ;
     rdfs:domain begrep:Maleravlesning ;
     rdfs:range xsd:decimal .
+
+# Bibliotek
+
+tema:bibliotek a skos:Concept ;
+    skos:prefLabel "Bibliotek"@nb ;
+    skos:definition "Bibliotek, bibliotekmateriale, eksemplarer og utlån."@nb ;
+    skos:inScheme tema:emner .
+
+begrep:Bibliotek a owl:Class ;
+    rdfs:label "Bibliotek"@nb ;
+    rdfs:comment "Et sted som gir tilgang til bøker og annet materiale, blant annet gjennom utlån."@nb ;
+    dcterms:subject tema:bibliotek .
+
+begrep:Bibliotekmateriale a owl:Class ;
+    rdfs:label "Bibliotekmateriale"@nb ;
+    rdfs:comment "En katalogisert utgave eller utgivelse som et bibliotek gjør tilgjengelig, uavhengig av antallet eksemplarer."@nb ;
+    dcterms:subject tema:bibliotek .
+
+begrep:Bok a owl:Class ;
+    rdfs:label "Bok"@nb ;
+    rdfs:comment "En utgave av et skriftlig verk, utgitt som trykt bok eller e-bok."@nb ;
+    rdfs:subClassOf begrep:Bibliotekmateriale ;
+    dcterms:subject tema:bibliotek .
+
+begrep:Lydbok a owl:Class ;
+    rdfs:label "Lydbok"@nb ;
+    rdfs:comment "En utgivelse der et verk er lest inn og kan lyttes til."@nb ;
+    rdfs:subClassOf begrep:Bibliotekmateriale ;
+    dcterms:subject tema:bibliotek .
+
+begrep:Tidsskriftnummer a owl:Class ;
+    rdfs:label "Tidsskriftnummer"@nb ;
+    rdfs:comment "Et bestemt nummer av en publikasjon som gis ut regelmessig, for eksempel et magasin eller et fagblad."@nb ;
+    rdfs:subClassOf begrep:Bibliotekmateriale ;
+    dcterms:subject tema:bibliotek .
+
+begrep:Bibliotekeksemplar a owl:Class ;
+    rdfs:label "Bibliotekeksemplar"@nb ;
+    rdfs:comment "Et enkelt fysisk eksemplar som biblioteket har registrert, for eksempel én av flere kopier av samme bokutgave."@nb ;
+    dcterms:subject tema:bibliotek .
+
+begrep:Biblioteklan a owl:Class ;
+    rdfs:label "Biblioteklån"@nb ;
+    rdfs:comment "Et utlån av ett bibliotekeksemplar til en person, fra utlånsdatoen til det leveres tilbake."@nb ;
+    dcterms:subject tema:bibliotek .
+
+begrep:biblioteknavn a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Biblioteknavn"@nb ;
+    rdfs:comment "Navnet biblioteket bruker."@nb ;
+    rdfs:domain begrep:Bibliotek ;
+    rdfs:range xsd:string .
+
+begrep:bibliotekadresse a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "Bibliotekadresse"@nb ;
+    rdfs:comment "Gateadressen der biblioteket kan besøkes."@nb ;
+    rdfs:domain begrep:Bibliotek ;
+    rdfs:range begrep:Adresse .
+
+begrep:harBibliotekeksemplar a owl:ObjectProperty ;
+    rdfs:label "Har bibliotekeksemplar"@nb ;
+    rdfs:comment "Et eksemplar som hører til bibliotekets samling, også når det er utlånt."@nb ;
+    rdfs:domain begrep:Bibliotek ;
+    rdfs:range begrep:Bibliotekeksemplar .
+
+begrep:materialtittel a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Tittel"@nb ;
+    rdfs:comment "Tittelen på den katalogiserte utgivelsen."@nb ;
+    rdfs:domain begrep:Bibliotekmateriale ;
+    rdfs:range xsd:string .
+
+begrep:utgivelsesar a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Utgivelsesår"@nb ;
+    rdfs:comment "Året denne utgaven eller utgivelsen kom ut."@nb ;
+    rdfs:domain begrep:Bibliotekmateriale ;
+    rdfs:range xsd:gYear .
+
+begrep:harForfatter a owl:ObjectProperty ;
+    rdfs:label "Har forfatter"@nb ;
+    rdfs:comment "En person som har skrevet hele eller deler av boka."@nb ;
+    rdfs:domain begrep:Bok ;
+    rdfs:range begrep:Person .
+
+begrep:isbn a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "ISBN"@nb ;
+    rdfs:comment "Det standardiserte boknummeret for denne bokutgaven og dette formatet."@nb ;
+    rdfs:domain begrep:Bok ;
+    rdfs:range xsd:string .
+
+begrep:materialeForEksemplar a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "Materiale for eksemplar"@nb ;
+    rdfs:comment "Utgaven eller utgivelsen det fysiske eksemplaret er en kopi av."@nb ;
+    rdfs:domain begrep:Bibliotekeksemplar ;
+    rdfs:range begrep:Bibliotekmateriale .
+
+begrep:eksemplarnummer a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Eksemplarnummer"@nb ;
+    rdfs:comment "Nummeret biblioteket bruker for å skille dette eksemplaret fra andre i samlingen."@nb ;
+    rdfs:domain begrep:Bibliotekeksemplar ;
+    rdfs:range xsd:string .
+
+begrep:lantEksemplar a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "Lånt eksemplar"@nb ;
+    rdfs:comment "Det fysiske eksemplaret dette lånet gjelder."@nb ;
+    rdfs:domain begrep:Biblioteklan ;
+    rdfs:range begrep:Bibliotekeksemplar .
+
+begrep:laner a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "Låner"@nb ;
+    rdfs:comment "Personen som låner eksemplaret."@nb ;
+    rdfs:domain begrep:Biblioteklan ;
+    rdfs:range begrep:Person .
+
+begrep:utlansdato a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Utlånsdato"@nb ;
+    rdfs:comment "Datoen eksemplaret ble lånt ut."@nb ;
+    rdfs:domain begrep:Biblioteklan ;
+    rdfs:range xsd:date .
+
+begrep:forfallsdatoForLan a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Forfallsdato"@nb ;
+    rdfs:comment "Datoen eksemplaret senest skal leveres tilbake."@nb ;
+    rdfs:domain begrep:Biblioteklan ;
+    rdfs:range xsd:date .
+
+begrep:tilbakeleveringsdato a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "Tilbakeleveringsdato"@nb ;
+    rdfs:comment "Datoen eksemplaret faktisk ble levert tilbake, hvis det er levert."@nb ;
+    rdfs:domain begrep:Biblioteklan ;
+    rdfs:range xsd:date .
