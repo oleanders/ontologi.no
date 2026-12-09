@@ -267,6 +267,7 @@ code.verditype { background: #ffeb9c; }
 .tematittel[href="/tema/landbruk"] { --tegning: url("/temabilder/landbruk.webp"); }
 .tematittel[href="/tema/private-eiendeler"] { --tegning: url("/temabilder/private-eiendeler.webp"); }
 .tematittel[href="/tema/sauehold"] { --tegning: url("/temabilder/sauehold.webp"); }
+.tematittel[href="/tema/bibliotek"] { --tegning: url("/temabilder/bibliotek.webp"); }
 .tematittel span {
   border: 2px solid var(--blekk);
   padding: .12em .35em .08em;
