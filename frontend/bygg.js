@@ -63,11 +63,17 @@ for (const mønster of ["fonter/*", "temabilder/*.webp"]) {
   }
 }
 
+const sidemeta = `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffcf24">`;
+
 function appSkall(navn, turtleSti) {
   const lenker = `<a href="/">Ontologi.no</a> · <a href="${turtleSti}">Last ned Turtle</a>`;
-  return `<div id="app"></div>
+  return `<div class="sideark">
+<div id="app"></div>
 <noscript><main><h1>${htmlTekst(navn)}</h1><p>Visningen trenger JavaScript.</p>${lenker}</main></noscript>
 <p id="lastefeil" hidden>Kunne ikke laste visningen. ${lenker}</p>
+</div>
 <script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
 }
 
@@ -89,8 +95,7 @@ async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${sidemeta}
 <title>${htmlTekst(navn)} | Min ontologi</title>
 <link rel="stylesheet" href="/stil.css">
 <link rel="preload" as="image" href="/sparql-omslag.jpg" media="(prefers-reduced-motion: no-preference)" fetchpriority="low">
@@ -182,8 +187,7 @@ const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], 
 await Bun.write("dist/sparql.html", `<!doctype html>
 <html lang="nb">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${sidemeta}
 <title>SPARQL | Min ontologi</title>
 <link rel="stylesheet" href="/stil.css">
 </head>

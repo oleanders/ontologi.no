@@ -30,8 +30,14 @@
 body {
   margin: 0;
   color: var(--blekk);
-  background: var(--papir);
+  background: var(--gul);
   font: 1rem/1.6 Inter, system-ui, sans-serif;
+}
+.sideark {
+  display: flow-root;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--papir);
 }
 
 .toppfelt {
