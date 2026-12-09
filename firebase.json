@@ -31,7 +31,7 @@
     "headers": [
       {
         "source": "**",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate, s-maxage=3600" }]
       },
       {
         "source": "**/*.ttl",
