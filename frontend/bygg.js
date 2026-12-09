@@ -1,16 +1,9 @@
-import { Parser, Store, Writer } from "n3";
+import { Parser, Writer } from "n3";
 import { lesEksempler } from "./eksempler.js";
-import { klasseformater } from "./klasseformater.js";
+import { ledd } from "./rdf-ledd.js";
 
 const turtle = await Bun.file("ontologi.ttl").text();
-const ledd = ({ termType, value, language, datatype }) => ({
-  slag: termType,
-  verdi: value,
-  språk: language || null,
-  datatype: datatype?.value ?? null,
-});
 const tripler = new Parser({ format: "Turtle" }).parse(turtle);
-const graf = new Store(tripler);
 const utsagn = tripler.map(
   ({ subject, predicate, object }) => ({
     subjekt: ledd(subject),
@@ -55,16 +48,13 @@ if (new Set(sider.map(({ sti }) => sti)).size !== sider.length) {
   throw new Error("To begreper gir samme nettadresse.");
 }
 
-const etiketter = new Map(tripler.filter(({ predicate, object }) =>
-  predicate.value === rdfs + "label" && object.language === "nb"
-).map(({ subject, object }) => [subject.value, object.value]));
 const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
   predicate.value === rdfType && [
     "http://www.w3.org/2002/07/owl#DatatypeProperty",
     "http://www.w3.org/2002/07/owl#ObjectProperty",
   ].includes(object.value)
 ).map(({ subject }) => subject.value));
-const eksemplerPerKlasse = await lesEksempler(begrep, klasser, etiketter, egenskapsIrier);
+const eksemplerPerKlasse = await lesEksempler(klasser, egenskapsIrier);
 await Bun.write("dist/stil.css", Bun.file("frontend/stil.css"));
 for (const fil of new Bun.Glob("*").scanSync("frontend/fonter")) {
   await Bun.write(`dist/fonter/${fil}`, Bun.file(`frontend/fonter/${fil}`));
@@ -78,8 +68,8 @@ function appSkall(navn, turtleSti) {
 <script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
 }
 
-async function skrivSide(sti, navn, iri, turtleSti, klasseskjemaer = []) {
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseskjemaer, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
+async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseTurtle, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
@@ -151,12 +141,12 @@ for (const { iri, sti, erEmne } of sider) {
     writer.end((feil, ttl) => feil ? reject(feil) : resolve(ttl));
   });
   await Bun.write(`dist${turtleSti}`, ttl);
-  await skrivSide(sti, navn, iri, turtleSti, erEmne ? [] : klasseformater(graf, iri, begrep, ttl));
+  await skrivSide(sti, navn, iri, turtleSti, erEmne ? null : ttl.trimEnd());
 }
 
 await Bun.write("dist/ontologi.ttl", turtle);
 
-const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseskjemaer: [], forrigeReplikk: null }).replaceAll("<", "\\u003c");
+const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseTurtle: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 await Bun.write("dist/sparql.html", `<!doctype html>
 <html lang="nb">
 <head>
@@ -178,7 +168,7 @@ ${appSkall("SPARQL", "/ontologi.ttl")}
     modul.kobleTilSparql(app);
   } else {
     app.ports.kjorSparql.subscribe(() => app.ports.mottaSparql.send({
-      kolonner: [], rader: [], avkortet: false, feil: "Kunne ikke laste spørremotoren.",
+      feil: "Kunne ikke laste spørremotoren.",
     }));
   }
 </script>

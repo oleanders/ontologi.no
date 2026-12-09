@@ -184,7 +184,7 @@ view velgEksempel velgKlasse format graf { iri, turtleSti, sider, eksempler, kla
                         )
                     ]
                )
-            ++ Eksempler.view velgEksempel format.eksempel eksempler
+            ++ Eksempler.view (Rdf.navn graf) velgEksempel format.eksempel eksempler
             ++ [ p [] [ text ("IRI: " ++ iri) ]
                , p []
                     [ a [ href turtleSti ] [ text "Turtle for denne siden" ]

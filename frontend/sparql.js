@@ -1,5 +1,3 @@
-const feilSvar = (feil) => ({ kolonner: [], rader: [], avkortet: false, feil });
-
 export function kobleTilSparql(app) {
   let worker;
   let tidsur;
@@ -11,7 +9,7 @@ export function kobleTilSparql(app) {
   const stopp = (feil) => {
     worker?.terminate();
     worker = undefined;
-    svar(feilSvar(feil));
+    svar({ feil });
   };
 
   app.ports.kjorSparql.subscribe((sporring) => {

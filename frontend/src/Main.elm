@@ -3,12 +3,13 @@ port module Main exposing (main)
 import Begrepsside
 import Browser
 import Eksempler exposing (Eksempel)
-import Formatvalg exposing (Format)
+import Klasseformater
 import Html exposing (Html)
 import Random
 import Rdf exposing (Graf, Sidelenke, Utsagn)
 import Sparql
 import SparqlPort
+import SparqlResultat
 import Toppfelt
 
 
@@ -18,7 +19,7 @@ type alias Flagg =
     , sider : List Sidelenke
     , utsagn : List Utsagn
     , eksempler : List Eksempel
-    , klasseskjemaer : List Format
+    , klasseTurtle : Maybe String
     , sparqlKontekst : Maybe String
     , forrigeReplikk : Maybe String
     }
@@ -40,7 +41,7 @@ type Melding
     | GjenopprettFormat ValgteFormater
     | ReplikkTrukket String
     | SparqlMelding Sparql.Melding
-    | SparqlSvar Sparql.Svar
+    | SparqlSvar SparqlResultat.Svar
 
 
 port lagreFormat : String -> Cmd msg
@@ -83,7 +84,15 @@ init flagg =
 
             else
                 ( Begrep
-                    { iri = flagg.iri, turtleSti = flagg.turtleSti, sider = flagg.sider, eksempler = flagg.eksempler, klasseskjemaer = flagg.klasseskjemaer }
+                    { iri = flagg.iri
+                    , turtleSti = flagg.turtleSti
+                    , sider = flagg.sider
+                    , eksempler = flagg.eksempler
+                    , klasseskjemaer =
+                        flagg.klasseTurtle
+                            |> Maybe.map (Klasseformater.formater graf flagg.iri)
+                            |> Maybe.withDefault []
+                    }
                     graf
                     { eksempel = "", klasse = "" }
                 , Cmd.none
@@ -136,7 +145,7 @@ subscriptions : Modell -> Sub Melding
 subscriptions modell =
     case modell of
         Spørring _ ->
-            SparqlPort.mottaSparql SparqlSvar
+            SparqlPort.mottaSparql (SparqlResultat.les >> SparqlSvar)
 
         Begrep _ _ _ ->
             lagretFormat GjenopprettFormat

@@ -80,8 +80,8 @@ med navngitte instanser og `rdf:type` (eller `a`) som peker på klassene i
 `ontologi.ttl`. Ett eksempel kan vises på flere klassesider, som Besetning og Sau.
 Eksempeldata inngår ikke i den nedlastbare ontologien.
 
-Bygget lager Uten markering, Microdata, RDFa, JSON-LD, Turtle og Forenklet YAML
-fra den samme fila. Elm viser kodeeksemplene, ikke aktiv HTML. RDFa og JSON-LD
+Bygget leser og validerer eksempelfilene. Elm bruker dataene til å lage
+kodeeksemplet i den valgte fanen. Turtle-fanen viser originalteksten. RDFa og JSON-LD
 bevarer RDF-datatypene; Microdata viser feltene som HTML, og YAML er bare
 en forenklet visning. OpenAPI og cURL beskriver et fiktivt GET-kall per eksempel.
 cURL-fanen viser kommandoen og JSON-svaret. JSON-fanen viser samme svar med korte feltnavn og verdier som tekst.
@@ -104,5 +104,7 @@ spørregrafen. En kjøring viser inntil 200 rader og avbrytes etter 15 sekunder.
 
 `Main.elm` setter sammen delene. `Rdf.elm` leser grafen, `Begrepsside.elm`
 viser begrep og tema, `Diagram.elm` tegner SVG, `Eksempler.elm` viser
-formatfaner, og `Sparql.elm` håndterer spørresiden. De to portene i
-`SparqlPort.elm` sender spørringen til Comunica og får resultatet tilbake.
+formatfaner, og `Sparql.elm` håndterer spørresiden. Modulene i `Eksempel/`
+formaterer eksempeldata. Modulene i `Klasse/` lager OpenAPI, LinkML og JSON Schema
+fra grafen. Comunica returnerer RDF-verdier via `SparqlPort.elm`, og
+`SparqlResultat.elm` formaterer dem til resultattabellen.

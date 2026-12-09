@@ -1,4 +1,4 @@
-module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, utenEmne, verdityper)
+module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, xsd, objekter, alleVia, lesNorsk, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, utenEmne, verdityper)
 
 import Dict exposing (Dict)
 import Set exposing (Set)
@@ -249,3 +249,22 @@ diagramFor graf tema =
     { noder = noder
     , kanter = List.filter (\kant -> Set.member kant.fra synlige && Set.member kant.til synlige) kandidater
     }
+
+
+begrep : String
+begrep =
+    "https://ontologi.no/begrep/"
+
+
+xsd : String
+xsd =
+    "http://www.w3.org/2001/XMLSchema#"
+
+
+kort : String -> String
+kort iri =
+    if String.startsWith begrep iri then
+        String.dropLeft (String.length begrep) iri
+
+    else
+        iri

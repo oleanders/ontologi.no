@@ -1,17 +1,10 @@
-module Sparql exposing (Melding, Modell, Svar, forSide, init, motta, update, view)
+module Sparql exposing (Melding, Modell, forSide, init, motta, update, view)
 
 import Html exposing (Html, a, button, caption, form, h1, label, main_, p, table, tbody, td, text, textarea, th, thead, tr)
 import Html.Attributes exposing (attribute, disabled, for, href, id, rows, scope, style, type_, value)
 import Html.Events exposing (onInput, onSubmit)
 import Rdf exposing (Sidelenke)
-
-
-type alias Svar =
-    { kolonner : List String
-    , rader : List (List String)
-    , avkortet : Bool
-    , feil : String
-    }
+import SparqlResultat exposing (Svar)
 
 
 type alias Modell =
