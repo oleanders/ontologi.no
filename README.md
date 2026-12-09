@@ -49,7 +49,8 @@ Legg til `.ttl` for RDF-utdraget for et begrep eller emne. Hele modellen ligger 
 
 GitHub Actions publiserer til Hosting-siden `ontologi-no` i Firebase-prosjektet `eidjord`.
 PR-er fra grener i repoet får en forhåndsvisning i kanalen `pr-<nummer>`.
-Hver oppdatering fornyer lenken i sju dager. Lenken ligger i sammendraget for Actions-kjøringen.
+Hver publisering fornyer forhåndsvisningen i sju dager. Lenken ligger i en
+kommentar på PR-en og i sammendraget for Actions-kjøringen. Nye bygg oppdaterer samme kommentar.
 Fork- og Dependabot-PR-er kjører bygg og tester uten publisering.
 Etter godkjente sjekker på en push til `main`, også etter merge, publiseres
 siden på [ontologi-no.web.app](https://ontologi-no.web.app).
