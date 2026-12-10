@@ -8,11 +8,14 @@
     "elm:hot": "cd frontend && elm-watch hot",
     "hosting:lokal": "bunx firebase-tools emulators:start --only hosting --project demo-ontologi",
     "lint": "bun lint.js",
-    "bygg:sparql": "bun build frontend/sparql.js frontend/sparql-worker.js --target=browser --format=esm --outdir=dist --minify"
+    "bygg:sparql": "bun build frontend/sparql.js frontend/sparql-worker.js frontend/modellkart-3d.js --target=browser --format=esm --outdir=dist --minify"
   },
   "dependencies": {
+    "3d-force-graph": "1.80.3",
     "@comunica/query-sparql-rdfjs-lite": "5.5.1",
-    "n3": "^2.13.12"
+    "n3": "^2.13.12",
+    "three": "0.187.0",
+    "three-spritetext": "1.10.0"
   },
   "devDependencies": {
     "elm": "0.19.1-6",

@@ -673,7 +673,7 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   flex-wrap: wrap;
   gap: .65rem;
 }
-.modellkart-lenke, .modellkart-verktøy button {
+.modellkart-lenke {
   display: inline-block;
   padding: .35rem .7rem;
   border: 2px solid var(--blekk);
@@ -687,19 +687,14 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
 .modellkart-verktøy select { max-width: 100%; padding: .35rem; font: inherit; }
 .modellkart-verktøy label { font-weight: 800; }
 .modellkart-ramme {
-  overflow-x: auto;
+  display: block;
+  height: clamp(23rem, 62svh, 43rem);
+  overflow: hidden;
   border: 3px solid var(--blekk);
-  background: radial-gradient(#19171622 1px, transparent 1.5px) 0 0 / 8px 8px, var(--rute);
+  background: var(--rute);
   box-shadow: 5px 5px var(--blekk);
 }
-.modellkart-ramme svg { display: block; width: 100%; min-width: 44rem; height: auto; }
-.modellkart-kant { fill: none; stroke: var(--blekk); stroke-width: 1.7; }
-.modellkart-dempet { opacity: .14; }
-.modellkart-node { cursor: pointer; }
-.modellkart-node rect { fill: var(--gul); stroke: var(--blekk); stroke-width: 2.5; }
-.modellkart-node text { fill: var(--blekk); font: bold 15px Inter, sans-serif; }
-.modellkart-node:hover rect, .modellkart-valgt rect { fill: var(--lys-blaa); }
-.modellkart-valgt rect { stroke: var(--blaa); stroke-width: 4; }
+.modellkart-ramme canvas { display: block; touch-action: none; }
 .modellkart-forklaring { font-size: .95rem; }
 .modellkart-liste {
   margin-top: 1rem;
@@ -709,7 +704,3 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   background: var(--rute);
 }
 .modellkart-liste h2 { margin-top: 0; padding-top: 0; border: 0; }
-.modellkart-mobilhint { display: none; }
-@media (max-width: 46rem) {
-  .modellkart-mobilhint { display: block; margin-bottom: .4rem; }
-}

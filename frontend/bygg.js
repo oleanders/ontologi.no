@@ -138,6 +138,12 @@ if (window.Elm) {
       });
     } catch {}
   }
+  if (flags.modellkart) {
+    import("/modellkart-3d.js").catch(() => {
+      const kart = document.querySelector("modellkart-3d");
+      if (kart) kart.textContent = "3D-kartet kunne ikke lastes. Begrepslista virker fortsatt.";
+    });
+  }
   lesFormat();
   window.addEventListener("pageshow", event => { if (event.persisted) lesFormat(); });
   ${kobleSparql}
