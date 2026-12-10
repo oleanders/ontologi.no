@@ -14,6 +14,8 @@ async function spor(sporring) {
   return sparql[0];
 }
 
+const tekstCelle = tekst => ({ tekst, iri: null });
+
 test("SELECT følger kolonnerekkefølgen og beholder språkmerke", async () => {
   const svar = await spor(`
     PREFIX e: <https://example.org/>
@@ -21,7 +23,7 @@ test("SELECT følger kolonnerekkefølgen og beholder språkmerke", async () => {
   `);
   expect(svar).toEqual({
     kolonner: ["sau", "navn"],
-    rader: [["https://example.org/sau", '"Sau"@nb']],
+    rader: [["https://example.org/sau", '"Sau"@nb'].map(tekstCelle)],
     avkortet: false,
     feil: "",
   });
@@ -30,17 +32,32 @@ test("SELECT følger kolonnerekkefølgen og beholder språkmerke", async () => {
   expect(tom.rader).toEqual([]);
 });
 
+test("Elm forkorter kjente IRI-er uten å miste lenkemålet", async () => {
+  const { rader } = await spor(`
+    SELECT ?klasse ?type ?tekst WHERE {
+      VALUES (?klasse ?type ?tekst) {
+        (<https://ontologi.no/begrep/Person> <http://www.w3.org/2002/07/owl#Class> "https://ontologi.no/begrep/Person")
+      }
+    }
+  `);
+  expect(rader).toEqual([[
+    { tekst: "begrep:Person", iri: "https://ontologi.no/begrep/Person" },
+    { tekst: "owl:Class", iri: "http://www.w3.org/2002/07/owl#Class" },
+    tekstCelle('"https://ontologi.no/begrep/Person"'),
+  ]]);
+});
+
 test("Elm viser uinnbundet variabel, blanknode og typet literal", async () => {
   const { rader } = await spor("SELECT ?tom ?node (42 AS ?tall) WHERE { BIND(BNODE() AS ?node) }");
-  expect(rader[0][0]).toBe("—");
-  expect(rader[0][1]).toMatch(/^_:.+/);
-  expect(rader[0][2]).toBe('"42"^^<http://www.w3.org/2001/XMLSchema#integer>');
+  expect(rader[0][0]).toEqual(tekstCelle("—"));
+  expect(rader[0][1].tekst).toMatch(/^_:.+/);
+  expect(rader[0][2]).toEqual(tekstCelle('"42"^^<http://www.w3.org/2001/XMLSchema#integer>'));
 });
 
 test("ASK, CONSTRUCT og DESCRIBE gir lesbare svar", async () => {
-  expect((await spor("ASK { ?s ?p ?o }")).rader).toEqual([["Sant"]]);
-  expect((await spor("ASK { ?s <urn:ukjent> ?o }")).rader).toEqual([["Usant"]]);
-  const rader = [["https://example.org/besetning", "https://example.org/harSau", "https://example.org/sau"]];
+  expect((await spor("ASK { ?s ?p ?o }")).rader).toEqual([[tekstCelle("Sant")]]);
+  expect((await spor("ASK { ?s <urn:ukjent> ?o }")).rader).toEqual([[tekstCelle("Usant")]]);
+  const rader = [["https://example.org/besetning", "https://example.org/harSau", "https://example.org/sau"].map(tekstCelle)];
   expect((await spor("DESCRIBE <https://example.org/besetning>")).rader).toEqual(rader);
   expect((await spor(`
     CONSTRUCT { <https://example.org/besetning> ?p ?o }

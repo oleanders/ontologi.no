@@ -22,15 +22,11 @@ type Melding
 
 innledning : String
 innledning =
-    """PREFIX begrep: <https://ontologi.no/begrep/>
-PREFIX tema: <https://ontologi.no/tema/>
-PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-PREFIX owl: <http://www.w3.org/2002/07/owl#>
-PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
-PREFIX dcterms: <http://purl.org/dc/terms/>
-
-"""
+    (SparqlResultat.prefikser
+        |> List.map (\( prefiks, navnerom ) -> "PREFIX " ++ prefiks ++ ": <" ++ navnerom ++ ">")
+        |> String.join "\n"
+    )
+        ++ "\n\n"
 
 
 forSide : Sidelenke -> String
@@ -155,6 +151,17 @@ redigering modell =
 
 resultat : Modell -> Html Melding
 resultat modell =
+    let
+        visFelt felt =
+            td []
+                [ case felt.iri of
+                    Just iri ->
+                        a [ href iri, A.title iri ] [ text felt.tekst ]
+
+                    Nothing ->
+                        text felt.tekst
+                ]
+    in
     Html.div []
         [ p [ attribute "role" "status" ]
             [ text
@@ -189,7 +196,7 @@ resultat modell =
                     Html.div [ style "overflow-x" "auto" ]
                         [ table [ attribute "aria-label" "Resultat" ]
                             [ thead [] [ tr [] (List.map (\navn -> th [ scope "col" ] [ text navn ]) svar.kolonner) ]
-                            , tbody [] (List.map (\rad -> tr [] (List.map (\felt -> td [] [ text felt ]) rad)) svar.rader)
+                            , tbody [] (List.map (\rad -> tr [] (List.map visFelt rad)) svar.rader)
                             ]
                         ]
 
