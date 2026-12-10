@@ -1,4 +1,4 @@
-# ontologi.no
+<a href="https://ontologi.no/"><img src="./docs/readme-header.png" alt="Ontologi.no. I neste rute … et nytt begrep!" width="840"></a>
 
 [![Ontologisjekk](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml/badge.svg?branch=main)](https://github.com/oleanders/ontologi.no/actions/workflows/ontologisjekk.yml)
 
