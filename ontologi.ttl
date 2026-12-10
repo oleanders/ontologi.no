@@ -12,7 +12,8 @@
 
 begrep:Person a owl:Class ;
     rdfs:label "Person"@nb ;
-    rdfs:comment "Et menneske, uavhengig av hvilke roller det har."@nb .
+    rdfs:comment "Et menneske, uavhengig av hvilke roller det har."@nb ;
+    dcterms:subject tema:fellesbegreper .
 
 begrep:fulltNavn a owl:DatatypeProperty ;
     rdfs:label "Fullt navn"@nb ;
@@ -34,7 +35,8 @@ begrep:bostedsadresse a owl:ObjectProperty, owl:FunctionalProperty ;
 
 begrep:Adresse a owl:Class ;
     rdfs:label "Adresse"@nb ;
-    rdfs:comment "En gateadresse med tilhørende postnummer og poststed."@nb .
+    rdfs:comment "En gateadresse med tilhørende postnummer og poststed."@nb ;
+    dcterms:subject tema:fellesbegreper .
 
 begrep:gateadresse a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:label "Gateadresse"@nb ;
@@ -58,7 +60,12 @@ begrep:poststed a owl:DatatypeProperty, owl:FunctionalProperty ;
 
 tema:emner a skos:ConceptScheme ;
     skos:prefLabel "Emner"@nb ;
-    skos:hasTopConcept tema:landbruk, tema:private-eiendeler, tema:bibliotek .
+    skos:hasTopConcept tema:landbruk, tema:private-eiendeler, tema:bibliotek, tema:fellesbegreper .
+
+tema:fellesbegreper a skos:Concept ;
+    skos:prefLabel "Fellesbegreper"@nb ;
+    skos:definition "Begreper som brukes på tvers av temaer."@nb ;
+    skos:inScheme tema:emner .
 
 tema:landbruk a skos:Concept ;
     skos:prefLabel "Landbruk"@nb ;
@@ -126,7 +133,8 @@ tema:private-eiendeler a skos:Concept ;
 
 begrep:Eiendel a owl:Class ;
     rdfs:label "Eiendel"@nb ;
-    rdfs:comment "En fysisk ting som kan eies og beskrives enkeltvis."@nb .
+    rdfs:comment "En fysisk ting som kan eies og beskrives enkeltvis."@nb ;
+    dcterms:subject tema:fellesbegreper .
 
 begrep:Traktor a owl:Class ;
     rdfs:label "Traktor"@nb ;
