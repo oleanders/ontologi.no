@@ -21,7 +21,12 @@ view åpne graf =
     in
     main_ []
         [ header [ class "oversiktshode" ]
-            [ h1 [] [ text "Temaoversikt" ], SparqlHefte.åpner åpne "SPARQL" ]
+            [ h1 [] [ text "Temaoversikt" ]
+            , div [ class "oversikt-verktøy" ]
+                [ a [ class "modellkart-lenke", href "/modellkart" ] [ text "Modellkart i 3D" ]
+                , SparqlHefte.åpner åpne "SPARQL"
+                ]
+            ]
         , div [ class "temaruter" ] (List.map (temarute graf) temaer)
         , if List.isEmpty utenTema then
             text ""

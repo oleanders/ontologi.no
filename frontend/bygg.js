@@ -89,8 +89,8 @@ const kobleSparql = `let motor;
     }
   });`;
 
-async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
-  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseTurtle, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
+async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null, modellkart = false) {
+  const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseTurtle, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, modellkart, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 
   await Bun.write(`dist${sti}.html`, `<!doctype html>
 <html lang="nb">
@@ -149,6 +149,7 @@ if (window.Elm) {
 }
 
 await skrivSide("/index", "Temaoversikt", "", "/ontologi.ttl");
+await skrivSide("/modellkart", "Modellkart", "", "/ontologi.ttl", null, true);
 
 const sideregister = [];
 for (const { iri, sti, erEmne } of sider) {
@@ -185,7 +186,7 @@ for (const { iri, sti, erEmne } of sider) {
 
 await Bun.write("dist/ontologi.ttl", turtle);
 
-const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseTurtle: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
+const sparqlFlagg = JSON.stringify({ iri: "", turtleSti: "", sider, utsagn: [], eksempler: [], klasseTurtle: null, modellkart: false, forrigeReplikk: null }).replaceAll("<", "\\u003c");
 await Bun.write("dist/sparql.html", `<!doctype html>
 <html lang="nb">
 <head>
