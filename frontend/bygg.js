@@ -150,6 +150,7 @@ if (window.Elm) {
 
 await skrivSide("/index", "Temaoversikt", "", "/ontologi.ttl");
 
+const sideregister = [];
 for (const { iri, sti, erEmne } of sider) {
   const turtleSti = sti + ".ttl";
   const navn = tripler.find(({ subject, predicate, object }) =>
@@ -157,6 +158,7 @@ for (const { iri, sti, erEmne } of sider) {
     object.termType === "Literal" && object.language === "nb" && object.value.trim()
   )?.object.value;
   if (!navn) throw new Error(`Mangler norsk navn for ${iri}`);
+  sideregister.push({ sti, navn, erEmne });
 
   const egenskaper = new Set(tripler.filter(({ predicate, object }) =>
     predicate.value === rdfs + "domain" && object.value === iri
@@ -201,6 +203,55 @@ ${appSkall("SPARQL", "/ontologi.ttl")}
   });
   ${kobleSparql}
 </script>
+</body>
+</html>
+`);
+
+const liste = (erEmne) => sideregister
+  .filter((side) => side.erEmne === erEmne)
+  .sort((a, b) => a.navn.localeCompare(b.navn, "nb"))
+  .map(({ sti, navn }) => `<li><a href="${sti}">${htmlTekst(navn)}</a></li>`)
+  .join("\n");
+
+await Bun.write("dist/404.html", `<!doctype html>
+<html lang="nb">
+<head>
+${sidemeta}
+<meta name="robots" content="noindex">
+<title>404: Feil rute! | Ontologi.no</title>
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<div class="sideark">
+  <header class="toppfelt toppfelt--kompakt">
+    <div class="toppfelt-innhold">
+      <a class="ordmerke" href="/">ONTOLOGI<span class="ordmerke-punktum">.</span><span class="ordmerke-tld">NO</span></a>
+    </div>
+  </header>
+  <main class="feilside">
+    <div class="feilside-intro">
+      <div class="feilside-bilde" aria-hidden="true"><span>404!</span><b>KRÆSJ!</b></div>
+      <div class="feilside-boble">
+        <p class="seriemerke">Feil rute!</p>
+        <h1>Denne siden falt ut av bladet.</h1>
+        <p>Vi fant ikke siden du lette etter. Hopp til en annen rute nedenfor, eller <a href="/">gå til forsiden</a>.</p>
+      </div>
+    </div>
+    <nav aria-label="Finn riktig side">
+      <div class="feilside-register">
+        <section class="feilside-rute" aria-labelledby="feilside-tema">
+          <h2 id="feilside-tema">Alle temaer</h2>
+          <ul>${liste(true)}</ul>
+        </section>
+        <section class="feilside-rute" aria-labelledby="feilside-begrep">
+          <h2 id="feilside-begrep">Alle begreper</h2>
+          <ul>${liste(false)}</ul>
+        </section>
+      </div>
+      <p><a href="/sparql">SPARQL</a> · <a href="/ontologi.ttl">Hele ontologien i Turtle</a></p>
+    </nav>
+  </main>
+</div>
 </body>
 </html>
 `);

@@ -593,3 +593,76 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   #sparql-hefte[open] .venstreside { animation: none; }
   #sparql-hefte[open] .hefteblad { animation-name: vend-mobilark; }
 }
+
+.feilside-intro, .feilside-register {
+  display: grid;
+  gap: 1.5rem;
+}
+.feilside-intro {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: center;
+  margin-block: 2rem;
+}
+.feilside-bilde {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  min-height: 11rem;
+  margin: .4rem .5rem;
+  border: 4px solid var(--blekk);
+  background: radial-gradient(#19171644 1px, transparent 1.5px) 0 0 / 8px 8px, var(--gul);
+  box-shadow: 5px 6px var(--blekk);
+  transform: rotate(-3deg);
+}
+.feilside-bilde span {
+  color: var(--rute);
+  font: clamp(4.75rem, 14vw, 9rem)/1 var(--display);
+  -webkit-text-stroke: .08em var(--blekk);
+  paint-order: stroke fill;
+  text-shadow: .035em .07em var(--blekk);
+  transform: rotate(-6deg);
+}
+.feilside-bilde b {
+  position: absolute;
+  right: .3rem;
+  bottom: .25rem;
+  padding: .2em .35em;
+  background: var(--rod);
+  border: 2px solid var(--blekk);
+  color: white;
+  font: clamp(1.1rem, 5vw, 2.25rem)/1 var(--display);
+  transform: rotate(7deg);
+}
+.feilside-boble {
+  position: relative;
+  padding: 1rem clamp(1rem, 4vw, 2rem);
+  border: 3px solid var(--blekk);
+  border-radius: 1.5rem .6rem 1.3rem .5rem;
+  background: var(--rute);
+  box-shadow: 5px 5px var(--blekk);
+}
+.feilside-boble .seriemerke { margin-top: 0; }
+.feilside-boble h1 { font-size: clamp(2rem, 5vw, 3.25rem); }
+.feilside-boble p:last-child { margin-bottom: 0; }
+.feilside-register {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+}
+.feilside-rute {
+  padding: .8rem 1rem;
+  border: 3px solid var(--blekk);
+  background: var(--lys-blaa);
+  box-shadow: 4px 4px var(--blekk);
+}
+.feilside-rute + .feilside-rute { background: var(--rute); }
+.feilside-rute h2 {
+  margin: 0;
+  padding: 0 0 .25rem;
+  border: 0;
+  border-bottom: 2px solid var(--blekk);
+  font: 1.8rem/1.2 var(--display);
+  letter-spacing: .04em;
+}
+.feilside-rute ul { padding-inline-start: 1.1rem; }
+.feilside-rute a { display: inline-block; padding-block: .15rem; }
