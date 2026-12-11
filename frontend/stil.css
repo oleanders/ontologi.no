@@ -707,7 +707,14 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   width: 1.6rem;
   border-top: 2px solid var(--blekk);
 }
-.modellkart-nøkkel.arv::before { border-top: 4px solid #1649b6; }
+.modellkart-nøkkel.arv::before { border-top: 2px dashed #1649b6; }
+.modellkart-temaer { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: -.45rem; font-size: .88rem; }
+.modellkart-tema { display: inline-flex; align-items: center; gap: .35rem; }
+.modellkart-tema::before { content: ""; width: .8rem; height: .8rem; background: var(--temafarge); border-radius: 50%; }
+[data-temafarge="0"] { --temafarge: #bbd8a9; }
+[data-temafarge="1"] { --temafarge: #f2bf9f; }
+[data-temafarge="2"] { --temafarge: #c8b7e9; }
+[data-temafarge="3"] { --temafarge: #9bd3dc; }
 .modellkart-liste {
   margin-top: 1rem;
   padding: .85rem 1rem;

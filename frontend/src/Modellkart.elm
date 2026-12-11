@@ -7,20 +7,22 @@ import Html.Events exposing (on, onCheck, onInput)
 import Json.Decode as D
 import Json.Encode as E
 import Rdf exposing (Graf, Kant)
+import Set
 
 
 type alias Modell =
-    { valgt : String, visArv : Bool }
+    { valgt : String, visArv : Bool, visTema : Bool }
 
 
 type Melding
     = Velg String
     | VisArv Bool
+    | VisTema Bool
 
 
 init : Modell
 init =
-    { valgt = "", visArv = True }
+    { valgt = "", visArv = True, visTema = True }
 
 
 update : Melding -> Modell -> Modell
@@ -31,6 +33,9 @@ update melding modell =
 
         VisArv vis ->
             { modell | visArv = vis }
+
+        VisTema vis ->
+            { modell | visTema = vis }
 
 
 type alias Node =
@@ -45,6 +50,24 @@ view graf modell =
 
         sortert =
             List.sortBy .navn noder
+
+        temaer =
+            Rdf.emneRot graf
+                |> List.map
+                    (\iri ->
+                        { navn = Rdf.navn graf iri
+                        , medlemmer =
+                            Rdf.alleVia
+                                (\id ->
+                                    if Dict.get id graf.sider |> Maybe.map .erEmne |> Maybe.withDefault False then
+                                        Rdf.emneBarn graf id
+
+                                    else
+                                        []
+                                )
+                                iri
+                        }
+                    )
 
         valgte =
             List.filter (\node -> node.id == modell.valgt) sortert |> List.head
@@ -69,6 +92,10 @@ view graf modell =
                 [ input [ H.type_ "checkbox", H.checked modell.visArv, onCheck VisArv ] []
                 , text "Vis arv"
                 ]
+            , label [ H.class "modellkart-arv" ]
+                [ input [ H.type_ "checkbox", H.checked modell.visTema, onCheck VisTema ] []
+                , text "Vis tema"
+                ]
             , if String.isEmpty modell.valgt then
                 text ""
 
@@ -86,7 +113,13 @@ view graf modell =
               else
                 "nei"
               )
-            , H.property "grafdata" (grafdata sortert kanter)
+            , H.attribute "vis-tema" (if modell.visTema then
+                "ja"
+
+              else
+                "nei"
+              )
+            , H.property "grafdata" (grafdata sortert kanter temaer)
             , on "begrep-valgt" (D.field "detail" D.string |> D.map Velg)
             ]
             []
@@ -95,6 +128,18 @@ view graf modell =
             , Html.span [ H.class "modellkart-nøkkel" ] [ text "Relasjon" ]
             , Html.span [ H.class "modellkart-nøkkel arv" ] [ text "Arv (er en type)" ]
             ]
+        , if modell.visTema then
+            p [ H.class "modellkart-temaer" ]
+                (List.indexedMap
+                    (\i tema ->
+                        Html.span [ H.class "modellkart-tema", H.attribute "data-temafarge" (String.fromInt (modBy 4 i)) ]
+                            [ text tema.navn ]
+                    )
+                    temaer
+                )
+
+          else
+            text ""
         , case valgte of
             Just node ->
                 detaljer graf node lenker
@@ -108,10 +153,20 @@ view graf modell =
         ]
 
 
-grafdata : List Node -> List Kant -> E.Value
-grafdata noder kanter =
+grafdata : List Node -> List Kant -> List { navn : String, medlemmer : Set.Set String } -> E.Value
+grafdata noder kanter temaer =
     E.object
         [ ( "nodes", E.list (\node -> E.object [ ( "id", E.string node.id ), ( "navn", E.string node.navn ) ]) noder )
+        , ( "temaer"
+          , E.list
+                (\tema ->
+                    E.object
+                        [ ( "navn", E.string tema.navn )
+                        , ( "medlemmer", E.list E.string (Set.toList tema.medlemmer) )
+                        ]
+                )
+                temaer
+          )
         , ( "links"
           , E.list
                 (\kant ->
