@@ -27,7 +27,7 @@ type alias Sidelenke =
 
 
 type alias Kant =
-    { fra : String, til : String, navn : String }
+    { fra : String, til : String, navn : String, arv : Bool }
 
 
 type alias Graf =
@@ -228,7 +228,7 @@ lagDiagram graf klasser =
                         objekter graf (rdfs ++ "domain") egenskap
                             |> List.concatMap
                                 (\fra ->
-                                    List.map (\til -> { fra = fra, til = til, navn = navn graf egenskap })
+                                    List.map (\til -> { fra = fra, til = til, navn = navn graf egenskap, arv = False })
                                         (verdityper graf egenskap)
                                 )
                     )
@@ -238,7 +238,7 @@ lagDiagram graf klasser =
                 |> List.filter (not << .erEmne)
                 |> List.concatMap
                     (\side ->
-                        List.map (\forelder -> { fra = side.iri, til = forelder, navn = "er en type" })
+                        List.map (\forelder -> { fra = side.iri, til = forelder, navn = "er en type", arv = True })
                             (overklasser graf side.iri)
                     )
 

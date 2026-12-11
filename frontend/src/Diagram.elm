@@ -11,15 +11,15 @@ type alias Begrep =
     { id : String, navn : String, sti : String }
 
 
-type alias Relasjon =
-    { fra : String, til : String, navn : String }
+type alias Relasjon a =
+    { a | fra : String, til : String, navn : String }
 
 
 type alias Punkt =
     ( Float, Float )
 
 
-view : List Begrep -> List Relasjon -> Html msg
+view : List Begrep -> List (Relasjon a) -> Html msg
 view begreper relasjoner =
     if List.isEmpty begreper then
         Html.p [] [ Html.text "Ingen begreper å vise i diagrammet ennå." ]

@@ -1,30 +1,36 @@
 module Modellkart exposing (Melding, Modell, init, update, view)
 
 import Dict
-import Html exposing (Html, a, details, div, h1, h2, h3, label, li, main_, option, p, section, select, summary, text, ul)
+import Html exposing (Html, a, details, div, h1, h2, h3, input, label, li, main_, option, p, section, select, summary, text, ul)
 import Html.Attributes as H
-import Html.Events exposing (on, onInput)
+import Html.Events exposing (on, onCheck, onInput)
 import Json.Decode as D
 import Json.Encode as E
 import Rdf exposing (Graf, Kant)
 
 
 type alias Modell =
-    { valgt : String }
+    { valgt : String, visArv : Bool }
 
 
 type Melding
     = Velg String
+    | VisArv Bool
 
 
 init : Modell
 init =
-    { valgt = "" }
+    { valgt = "", visArv = True }
 
 
 update : Melding -> Modell -> Modell
-update (Velg iri) modell =
-    { modell | valgt = iri }
+update melding modell =
+    case melding of
+        Velg iri ->
+            { modell | valgt = iri }
+
+        VisArv vis ->
+            { modell | visArv = vis }
 
 
 type alias Node =
@@ -43,8 +49,11 @@ view graf modell =
         valgte =
             List.filter (\node -> node.id == modell.valgt) sortert |> List.head
 
+        synligeKanter =
+            List.filter (\kant -> modell.visArv || not kant.arv) kanter
+
         lenker =
-            List.filter (\kant -> kant.fra == modell.valgt || kant.til == modell.valgt) kanter
+            List.filter (\kant -> kant.fra == modell.valgt || kant.til == modell.valgt) synligeKanter
     in
     main_ [ H.class "modellkart" ]
         [ p [ H.class "seriemerke" ] [ text "Ekstra stort nummer!" ]
@@ -56,6 +65,10 @@ view graf modell =
                 (option [ H.value "", H.selected (String.isEmpty modell.valgt) ] [ text "Alle begreper" ]
                     :: List.map (\node -> option [ H.value node.id, H.selected (node.id == modell.valgt) ] [ text node.navn ]) sortert
                 )
+            , label [ H.class "modellkart-arv" ]
+                [ input [ H.type_ "checkbox", H.checked modell.visArv, onCheck VisArv ] []
+                , text "Vis arv"
+                ]
             , if String.isEmpty modell.valgt then
                 text ""
 
@@ -67,12 +80,21 @@ view graf modell =
             , H.attribute "role" "region"
             , H.attribute "aria-label" "Roterbart 3D-kart"
             , H.attribute "valgt" modell.valgt
+            , H.attribute "vis-arv" (if modell.visArv then
+                "ja"
+
+              else
+                "nei"
+              )
             , H.property "grafdata" (grafdata sortert kanter)
             , on "begrep-valgt" (D.field "detail" D.string |> D.map Velg)
             ]
             []
         , p [ H.class "modellkart-forklaring" ]
-            [ text (String.fromInt (List.length noder) ++ " begreper · " ++ String.fromInt (List.length kanter) ++ " piler · blå piler betyr «er en type».") ]
+            [ text (String.fromInt (List.length noder) ++ " begreper · " ++ String.fromInt (List.length synligeKanter) ++ " piler")
+            , Html.span [ H.class "modellkart-nøkkel" ] [ text "Relasjon" ]
+            , Html.span [ H.class "modellkart-nøkkel arv" ] [ text "Arv (er en type)" ]
+            ]
         , case valgte of
             Just node ->
                 detaljer graf node lenker
@@ -80,8 +102,8 @@ view graf modell =
             Nothing ->
                 p [] [ text "Velg et begrep i kartet eller lista for å se egenskapene." ]
         , details [ H.class "modellkart-liste" ]
-            [ summary [] [ text "Alle relasjoner som tekst" ]
-            , ul [] (List.map (relasjon graf) kanter)
+            [ summary [] [ text "Koblinger som tekst" ]
+            , ul [] (List.map (relasjon graf) synligeKanter)
             ]
         ]
 
@@ -97,6 +119,7 @@ grafdata noder kanter =
                         [ ( "source", E.string kant.fra )
                         , ( "target", E.string kant.til )
                         , ( "navn", E.string kant.navn )
+                        , ( "arv", E.bool kant.arv )
                         ]
                 )
                 kanter
@@ -126,7 +149,7 @@ detaljer graf node kanter =
         , p [] [ text (Rdf.beskrivelse graf node.id) ]
         , egenskaper "Egne egenskaper" (Rdf.direkteEgenskaper graf node.id)
         , egenskaper "Arvede egenskaper" (Rdf.arvedeEgenskaper graf node.id)
-        , h3 [] [ text "Relasjoner i kartet" ]
+        , h3 [] [ text "Koblinger i kartet" ]
         , if List.isEmpty kanter then
             p [] [ text "Ingen piler til eller fra dette begrepet." ]
 

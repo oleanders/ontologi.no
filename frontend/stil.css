@@ -695,7 +695,19 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   box-shadow: 5px 5px var(--blekk);
 }
 .modellkart-ramme canvas { display: block; touch-action: none; }
-.modellkart-forklaring { font-size: .95rem; }
+.modellkart-arv, .modellkart-forklaring, .modellkart-nøkkel {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.modellkart-arv { cursor: pointer; min-height: 2.75rem; }
+.modellkart-forklaring { flex-wrap: wrap; gap: .4rem 1rem; font-size: .95rem; }
+.modellkart-nøkkel::before {
+  content: "";
+  width: 1.6rem;
+  border-top: 2px solid var(--blekk);
+}
+.modellkart-nøkkel.arv::before { border-top: 4px solid #1649b6; }
 .modellkart-liste {
   margin-top: 1rem;
   padding: .85rem 1rem;
