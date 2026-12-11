@@ -708,13 +708,26 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   border-top: 2px solid var(--blekk);
 }
 .modellkart-nøkkel.arv::before { border-top: 2px dashed #1649b6; }
-.modellkart-temaer { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .5rem; font-size: .88rem; }
+.modellkart-temaer { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .2rem; font-size: .88rem; }
 .modellkart-tema { display: inline-flex; align-items: center; gap: .35rem; }
 .modellkart-tema::before { content: ""; width: .8rem; height: .8rem; background: var(--temafarge); border-radius: 50%; }
 [data-temafarge="0"] { --temafarge: #bbd8a9; }
 [data-temafarge="1"] { --temafarge: #f2bf9f; }
 [data-temafarge="2"] { --temafarge: #c8b7e9; }
 [data-temafarge="3"] { --temafarge: #9bd3dc; }
+button.modellkart-filter[aria-pressed] {
+  padding: .2rem 0;
+  border: 0;
+  border-radius: .2rem;
+  background: transparent;
+  color: var(--blekk);
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+button.modellkart-filter:hover:not(:disabled) { background: transparent; }
+button.modellkart-filter:focus-visible { outline: 2px solid var(--blaa); outline-offset: 3px; }
+button.modellkart-filter[aria-pressed="false"] { color: #756a5e; }
+button.modellkart-filter[aria-pressed="false"]::before { opacity: .4; }
 .modellkart-liste {
   margin-top: 1rem;
   padding: .85rem 1rem;
@@ -723,19 +736,3 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   background: var(--rute);
 }
 .modellkart-liste h2 { margin-top: 0; padding-top: 0; border: 0; }
-
-.modellkart-filter {
-  min-height: 2.75rem;
-  padding: .3rem .65rem;
-  border: 1.5px solid var(--blekk);
-  background: var(--rute);
-  color: var(--blekk);
-  font: inherit;
-  cursor: pointer;
-}
-.modellkart-filter[aria-pressed="false"] {
-  border-color: #8b8174;
-  color: #62594d;
-  text-decoration: line-through;
-}
-.modellkart-filter[aria-pressed="false"]::before { opacity: .45; }
