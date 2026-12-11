@@ -62,7 +62,7 @@ body {
   background: repeating-conic-gradient(from 10deg at 114% 72%, transparent 0deg 13deg, var(--blekk) 14deg 14.8deg, transparent 15deg 20deg);
   mask-image: linear-gradient(105deg, transparent 15%, black);
 }
-.toppfelt-innhold, main {
+.toppfelt-innhold, main, .modellfelt {
   max-width: 60rem;
   margin-inline: auto;
   padding-inline: 1.25rem;
@@ -238,6 +238,51 @@ code.verditype { background: #ffeb9c; }
   border-bottom: 4px double var(--blekk);
 }
 .oversiktshode h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 3.25rem); }
+.oversiktsvalg { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.25rem; }
+.modellvalg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
+  margin-top: 1rem;
+  padding: .65rem 1rem;
+  border: 2px solid var(--blekk);
+  background: var(--rute);
+  box-shadow: 3px 3px var(--blekk);
+  overflow-wrap: anywhere;
+}
+.modellvalg strong { margin-right: auto; }
+.modellfelt + main h1[tabindex="-1"] { outline: none; }
+.modellstatus { color: var(--rod); overflow-wrap: anywhere; }
+.modellstatus:empty { margin: 0; }
+.modellinnhold label { display: block; margin-bottom: .35rem; font-weight: 700; }
+.filknapp, #modellressurs {
+  max-width: 100%;
+  font: inherit;
+  padding: .4rem .7rem;
+  border: 2px solid var(--blekk);
+  color: var(--blekk);
+  background: var(--rute);
+}
+.filknapp { display: inline-block; position: relative; background: var(--gul); font-weight: 700; }
+.filknapp:hover { background: var(--lys-blaa); }
+.filknapp:focus-within { outline: 3px solid var(--blaa); outline-offset: 3px; }
+#modellfil { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
+#modellfil::file-selector-button { cursor: pointer; }
+.ressurs-id { font: .875rem/1.55 var(--kode); }
+.modellutsagn { width: 100%; border-collapse: collapse; }
+.modellutsagn td { vertical-align: baseline; }
+.ressurslenke {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blaa);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
 .temaruter {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -264,11 +309,11 @@ code.verditype { background: #ffeb9c; }
   background: var(--tegning, repeating-linear-gradient(135deg, #dce8ff 0 8px, #c4d5f3 8px 10px)) center / cover var(--lys-blaa);
   text-decoration: none;
 }
-.tematittel[href="/tema/landbruk"] { --tegning: url("/temabilder/landbruk.webp"); }
-.tematittel[href="/tema/private-eiendeler"] { --tegning: url("/temabilder/private-eiendeler.webp"); }
-.tematittel[href="/tema/sauehold"] { --tegning: url("/temabilder/sauehold.webp"); }
-.tematittel[href="/tema/bibliotek"] { --tegning: url("/temabilder/bibliotek.webp"); }
-.tematittel[href="/tema/fellesbegreper"] { --tegning: url("/temabilder/fellesbegreper.webp"); }
+.tematittel[data-tema="https://ontologi.no/tema/landbruk"] { --tegning: url("/temabilder/landbruk.webp"); }
+.tematittel[data-tema="https://ontologi.no/tema/private-eiendeler"] { --tegning: url("/temabilder/private-eiendeler.webp"); }
+.tematittel[data-tema="https://ontologi.no/tema/sauehold"] { --tegning: url("/temabilder/sauehold.webp"); }
+.tematittel[data-tema="https://ontologi.no/tema/bibliotek"] { --tegning: url("/temabilder/bibliotek.webp"); }
+.tematittel[data-tema="https://ontologi.no/tema/fellesbegreper"] { --tegning: url("/temabilder/fellesbegreper.webp"); }
 .tematittel span {
   border: 2px solid var(--blekk);
   padding: .12em .35em .08em;
@@ -368,7 +413,8 @@ figure { margin-inline: 0; }
 
 @media (max-width: 38rem) {
   .toppfelt::before, .toppfelt::after { inset-inline-start: 63%; }
-  .toppfelt-innhold, main { padding-inline: 1rem; }
+  .toppfelt-innhold, main, .modellfelt { padding-inline: 1rem; }
+  .modellvalg strong { flex-basis: 100%; }
 }
 
 .hefteknapp {

@@ -2,10 +2,12 @@ port module Main exposing (main)
 
 import Begrepsside
 import Browser
+import Dict
+import EgenModell
 import Eksempler exposing (Eksempel)
-import Klasseformater
 import Html exposing (Html)
 import Html.Lazy
+import Klasseformater
 import Random
 import Rdf exposing (Graf, Sidelenke, Utsagn)
 import Sparql
@@ -28,18 +30,42 @@ type alias Flagg =
     }
 
 
+type alias Sidevalg =
+    { iri : String, turtleSti : String, klasseTurtle : Maybe String }
+
+
+type alias Fil =
+    { filnavn : String
+    , modellSti : String
+    , sider : List Sidelenke
+    , utsagn : List Utsagn
+    , side : Sidevalg
+    }
+
+
+type alias Kilde =
+    { graf : Graf, filnavn : Maybe String, modellSti : String, forside : String }
+
+
 type alias ValgteFormater =
     { eksempel : String, klasse : String }
 
 
 type alias Modell =
-    { side : Side, sparql : Sparql.Modell }
+    { kilde : Kilde
+    , side : Side
+    , format : ValgteFormater
+    , sparql : Sparql.Modell
+    , beskjed : String
+    }
 
 
 type Side
-    = Forside Graf (Maybe String)
-    | Begrep Begrepsside.Side Graf ValgteFormater
+    = Forside (Maybe String)
+    | Begrep Begrepsside.Side
     | Spørreside
+    | Filvalg
+    | Ressurser EgenModell.Ressurser
 
 
 type Melding
@@ -50,6 +76,10 @@ type Melding
     | ÅpneHefte
     | SparqlMelding Sparql.Melding
     | SparqlSvar SparqlResultat.Svar
+    | Filstatus String
+    | Åpnet Fil
+    | Naviger Sidevalg
+    | VelgRessurs String
 
 
 port lagreFormat : String -> Cmd msg
@@ -64,7 +94,16 @@ port lagreKlasseformat : String -> Cmd msg
 port lagretFormat : (ValgteFormater -> msg) -> Sub msg
 
 
-main : Program Flagg Modell Melding
+port filstatus : (String -> msg) -> Sub msg
+
+
+port modellLest : (Fil -> msg) -> Sub msg
+
+
+port byttSide : (Sidevalg -> msg) -> Sub msg
+
+
+main : Program (Maybe Flagg) Modell Melding
 main =
     Browser.element
         { init = init
@@ -74,60 +113,77 @@ main =
         }
 
 
-init : Flagg -> ( Modell, Cmd Melding )
-init flagg =
+init : Maybe Flagg -> ( Modell, Cmd Melding )
+init start =
     let
-        ( side, kommando ) =
-            initSide flagg
+        grunnmodell graf =
+            { kilde = Kilde graf Nothing "/ontologi.ttl" "/"
+            , side = Filvalg
+            , format = ValgteFormater "" ""
+            , sparql = Sparql.init Dict.empty "" Nothing
+            , beskjed = ""
+            }
+    in
+    case start of
+        Nothing ->
+            ( grunnmodell (Rdf.fraUtsagn [] []), Cmd.none )
 
-        sti =
+        Just flagg ->
+            let
+                modell =
+                    grunnmodell (Rdf.fraUtsagn flagg.sider flagg.utsagn)
+            in
             case flagg.sparqlKontekst of
-                Just kontekst ->
-                    kontekst
+                Just sti ->
+                    ( { modell | side = Spørreside, sparql = Sparql.init modell.kilde.graf.sider sti Nothing }, Cmd.none )
 
                 Nothing ->
-                    List.filter (\s -> s.iri == flagg.iri) flagg.sider
-                        |> List.head |> Maybe.map .sti |> Maybe.withDefault ""
+                    vis (Sidevalg flagg.iri flagg.turtleSti flagg.klasseTurtle) flagg.eksempler flagg.forrigeReplikk modell
+
+
+vis : Sidevalg -> List Eksempel -> Maybe String -> Modell -> ( Modell, Cmd Melding )
+vis valg eksempler forrige modell =
+    let
+        kilde =
+            modell.kilde
+
+        side =
+            Dict.get valg.iri kilde.graf.sider
+
+        sparql =
+            Sparql.init kilde.graf.sider (Maybe.map .sti side |> Maybe.withDefault "") kilde.filnavn
     in
-    ( { side = side, sparql = Sparql.init flagg.sider sti }, kommando )
-
-
-initSide : Flagg -> ( Side, Cmd Melding )
-initSide flagg =
-    case flagg.sparqlKontekst of
-        Just _ ->
-            ( Spørreside, Cmd.none )
-
-        Nothing ->
+    case side of
+        Just valgt ->
             let
-                graf =
-                    Rdf.fraUtsagn flagg.sider flagg.utsagn
-            in
-            if String.isEmpty flagg.iri then
-                ( Forside graf Nothing
-                , Random.generate ReplikkTrukket (Toppfelt.trekkReplikk flagg.forrigeReplikk)
-                )
-
-            else
-                ( Begrep
-                    { iri = flagg.iri
-                    , turtleSti = flagg.turtleSti
-                    , eksempler = flagg.eksempler
+                begrep =
+                    { iri = valgt.iri
+                    , turtleSti = valg.turtleSti
+                    , modellSti = kilde.modellSti
+                    , forside = kilde.forside
+                    , eksempler = eksempler
                     , klasseskjemaer =
-                        flagg.klasseTurtle
-                            |> Maybe.map (Klasseformater.formater graf flagg.iri)
+                        valg.klasseTurtle
+                            |> Maybe.map (Klasseformater.formater kilde.graf valgt.iri)
                             |> Maybe.withDefault []
                     }
-                    graf
-                    { eksempel = "", klasse = "" }
-                , Cmd.none
+            in
+            ( { modell | side = Begrep begrep, sparql = sparql }, Cmd.none )
+
+        Nothing ->
+            if Dict.isEmpty kilde.graf.sider then
+                ( { modell | side = Ressurser (EgenModell.ressurser kilde.graf), sparql = sparql }, Cmd.none )
+
+            else
+                ( { modell | side = Forside Nothing, sparql = sparql }
+                , Random.generate ReplikkTrukket (Toppfelt.trekkReplikk forrige)
                 )
 
 
 view : Modell -> Html Melding
 view modell =
     Html.div []
-        [ Html.Lazy.lazy visSide modell.side
+        [ Html.Lazy.lazy4 visSide modell.kilde modell.side modell.format modell.beskjed
         , case modell.side of
             Spørreside ->
                 Html.map SparqlMelding (Sparql.view modell.sparql)
@@ -137,33 +193,75 @@ view modell =
         ]
 
 
-visSide : Side -> Html Melding
-visSide sidevisning =
-    case sidevisning of
-        Forside graf replikk ->
-            Html.div [] [ Toppfelt.view (Toppfelt.Stort replikk), Temaoversikt.view ÅpneHefte graf ]
+visSide : Kilde -> Side -> ValgteFormater -> String -> Html Melding
+visSide kilde sidevisning format beskjed =
+    let
+        topp variant =
+            Toppfelt.view kilde.forside variant
 
-        Begrep side graf format ->
-            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Begrepsside.view ÅpneHefte VelgFormat VelgKlasseformat format graf side ]
+        medModell variant innhold =
+            Html.div []
+                [ topp variant
+                , case kilde.filnavn of
+                    Just filnavn ->
+                        EgenModell.filfelt filnavn beskjed
+
+                    Nothing ->
+                        Html.text ""
+                , innhold
+                ]
+    in
+    case sidevisning of
+        Forside replikk ->
+            medModell (Toppfelt.Stort replikk) (Temaoversikt.view ÅpneHefte (kilde.filnavn /= Nothing) kilde.graf)
+
+        Begrep side ->
+            medModell Toppfelt.Kompakt (Begrepsside.view ÅpneHefte VelgFormat VelgKlasseformat format kilde.graf side)
 
         Spørreside ->
-            Toppfelt.view Toppfelt.Kompakt
+            topp Toppfelt.Kompakt
+
+        Filvalg ->
+            Html.div [] [ topp Toppfelt.Kompakt, EgenModell.filvalg beskjed ]
+
+        Ressurser data ->
+            medModell Toppfelt.Kompakt (EgenModell.visRessurser ÅpneHefte VelgRessurs kilde.graf data)
 
 
 update : Melding -> Modell -> ( Modell, Cmd Melding )
 update melding modell =
+    let
+        format =
+            modell.format
+    in
     case ( melding, modell.side ) of
-        ( ReplikkTrukket replikk, Forside graf _ ) ->
-            ( { modell | side = Forside graf (Just replikk) }, lagreReplikk replikk )
+        ( Filstatus beskjed, _ ) ->
+            ( { modell | beskjed = beskjed }, Cmd.none )
 
-        ( VelgFormat format, Begrep side graf valgte ) ->
-            ( { modell | side = Begrep side graf { valgte | eksempel = format } }, lagreFormat format )
+        ( Åpnet fil, _ ) ->
+            let
+                kilde =
+                    Kilde (Rdf.fraUtsagn fil.sider fil.utsagn) (Just fil.filnavn) fil.modellSti "#oversikt"
+            in
+            vis fil.side [] Nothing { modell | kilde = kilde, beskjed = "" }
 
-        ( VelgKlasseformat format, Begrep side graf valgte ) ->
-            ( { modell | side = Begrep side graf { valgte | klasse = format } }, lagreKlasseformat format )
+        ( Naviger valg, _ ) ->
+            vis valg [] Nothing { modell | beskjed = "" }
 
-        ( GjenopprettFormat format, Begrep side graf _ ) ->
-            ( { modell | side = Begrep side graf format }, Cmd.none )
+        ( VelgRessurs id, Ressurser data ) ->
+            ( { modell | side = Ressurser { data | valgt = id } }, Cmd.none )
+
+        ( ReplikkTrukket replikk, Forside _ ) ->
+            ( { modell | side = Forside (Just replikk) }, lagreReplikk replikk )
+
+        ( VelgFormat nytt, Begrep _ ) ->
+            ( { modell | format = { format | eksempel = nytt } }, lagreFormat nytt )
+
+        ( VelgKlasseformat nytt, Begrep _ ) ->
+            ( { modell | format = { format | klasse = nytt } }, lagreKlasseformat nytt )
+
+        ( GjenopprettFormat nytt, _ ) ->
+            ( { modell | format = nytt }, Cmd.none )
 
         ( ÅpneHefte, _ ) ->
             let
@@ -192,13 +290,11 @@ oppdaterSparql handling modell =
 
 
 subscriptions : Modell -> Sub Melding
-subscriptions modell =
+subscriptions _ =
     Sub.batch
         [ SparqlPort.mottaSparql (SparqlResultat.les >> SparqlSvar)
-        , case modell.side of
-            Begrep _ _ _ ->
-                lagretFormat GjenopprettFormat
-
-            _ ->
-                Sub.none
+        , lagretFormat GjenopprettFormat
+        , filstatus Filstatus
+        , modellLest Åpnet
+        , byttSide Naviger
         ]

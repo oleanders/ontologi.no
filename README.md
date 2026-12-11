@@ -28,6 +28,21 @@ Besetningen har sauer. Navn, opprinnelsesmerke, kjønn, fødselsdato og rase bes
 elm-watch bygger på nytt ved Elm-endringer. Etter endringer i Turtle kjører du
 `bun run bygg:sider` i en annen terminal og laster siden på nytt.
 
+## Åpne en egen modell
+
+Velg «Åpne egen modell» på forsiden og velg en lokal Turtle-fil (`.ttl`).
+Prøv med [ontologi.ttl](ontologi.ttl) for å se de samme temaene, diagrammene
+og klassedefinisjonene som på forsiden. SPARQL og Turtle-lenkene bruker
+den valgte filen. Eksemplene i `eksempler/` tilhører standardmodellen.
+
+Modeller med OWL- eller RDFS-klasser uten temaer får en begrepsliste og et
+diagram. Filer med bare instanser, som [besetning.ttl](eksempler/besetning.ttl),
+kan utforskes ressurs for ressurs.
+
+Nettleseren behandler filen lokalt og bruker fanens øktlagring til å gjenåpne den
+ved oppdatering hvis det er plass. Velg «Bytt fil» for å åpne en ny modell eller
+«Bruk standardmodellen» for å fjerne den lagrede kopien og gå tilbake til forsiden.
+
 ## Eiendeler
 
 `Traktor`, `Gressklipper`, `Bil` og `Bat` er underklasser av `Eiendel`.
@@ -100,10 +115,10 @@ Diagrammet viser modellens relasjoner, ikke faktiske personer, dyr eller ting.
 «SPARQL for denne siden» heftet med en spørring for det valgte begrepet eller temaet.
 Spørringen starter mens heftet åpnes. Du kan redigere den og velge «Kjør spørring»
 for å se det nye resultatet. Escape eller «Lukk» lukker heftet.
-Comunica kjører der i en nettleserarbeider og leser bare `/ontologi.ttl`.
+Comunica kjører i en nettleserarbeider mot den aktive modellen.
 Prøv SELECT (tabell), ASK (sant eller usant), CONSTRUCT eller DESCRIBE
-(tripler). Spørringene endrer ikke data. Eksempelfilene er ikke med i
-spørregrafen. En kjøring viser inntil 200 rader og avbrytes etter 15 sekunder.
+(tripler). Spørringene endrer ikke data. Standardmodellen bruker `/ontologi.ttl`.
+En kjøring viser inntil 200 rader og avbrytes etter 15 sekunder.
 
 `Main.elm` setter sammen delene. `Rdf.elm` leser grafen, `Begrepsside.elm`
 viser begrep og tema, `Diagram.elm` tegner SVG, `Eksempler.elm` viser
