@@ -53,8 +53,8 @@ barneliste barn =
         [ ul [] barn ]
 
 
-view : msg -> Graf -> String -> Html msg
-view åpne graf gjeldende =
+view : msg -> String -> Graf -> String -> Html msg
+view åpne forside graf gjeldende =
     let
         røtter =
             grener graf gjeldende Set.empty
@@ -74,7 +74,7 @@ view åpne graf gjeldende =
                    )
     in
     nav [ class "sidemeny", attribute "aria-label" "Hovedmeny" ]
-        [ a [ href "/" ] [ text "Temaoversikt" ]
+        [ a [ href forside ] [ text "Temaoversikt" ]
         , details []
             [ summary [] [ text "Meny" ]
             , div [ class "menyark" ]

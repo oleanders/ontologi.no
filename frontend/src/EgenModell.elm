@@ -1,77 +1,60 @@
-port module EgenModell exposing (main)
+module EgenModell exposing (Ressurser, filfelt, filvalg, ressurser, visRessurser)
 
-import Browser
 import Dict exposing (Dict)
-import Html exposing (Html, a, button, code, div, h1, h2, input, label, main_, option, p, section, select, table, tbody, td, text, th, thead, tr)
+import Html exposing (Html, a, button, code, div, h1, header, input, label, main_, option, p, select, table, tbody, td, text, th, thead, tr)
 import Html.Attributes as A
 import Html.Events exposing (onClick, onInput)
-import Rdf exposing (Ledd, Utsagn)
+import Rdf exposing (Graf, Ledd, Utsagn)
+import SparqlHefte
 import SparqlResultat
-import Toppfelt
 
 
-type alias Fil =
-    { filnavn : String, utsagn : List Utsagn }
+filknapp : String -> Html msg
+filknapp tittel =
+    label [ A.class "filknapp" ]
+        [ text tittel
+        , input [ A.type_ "file", A.id "modellfil", A.accept ".ttl,text/turtle" ] []
+        ]
 
 
-port leserModell : (String -> msg) -> Sub msg
+status : String -> Html msg
+status beskjed =
+    p [ A.class "modellstatus", A.attribute "role" "status" ] [ text beskjed ]
 
 
-port modellFeil : (String -> msg) -> Sub msg
+filvalg : String -> Html msg
+filvalg beskjed =
+    main_ []
+        [ p [] [ a [ A.href "/" ] [ text "Tilbake til temaoversikten" ] ]
+        , h1 [] [ text "Åpne egen modell" ]
+        , p [] [ text "Velg en Turtle-fil (.ttl) for å utforske temaer, begreper og relasjoner. Filen leses lokalt i denne fanen." ]
+        , filknapp "Velg Turtle-fil"
+        , status beskjed
+        ]
 
 
-port modellLest : (Fil -> msg) -> Sub msg
+filfelt : String -> String -> Html msg
+filfelt filnavn beskjed =
+    div [ A.class "modellfelt" ]
+        [ div [ A.class "modellvalg" ]
+            [ Html.strong [] [ text filnavn ]
+            , filknapp "Bytt fil"
+            , a [ A.id "lukk-modell", A.href "/" ] [ text "Bruk standardmodellen" ]
+            ]
+        , status beskjed
+        ]
 
 
-type alias Ressurs =
-    { id : String, navn : String, utsagn : List Utsagn }
+
+-- Filer med bare instanser kan utforskes uten klassedefinisjoner eller temaer.
 
 
-type alias Graf =
-    { filnavn : String
-    , antall : Int
-    , ressurser : Dict String Ressurs
-    , sortert : List Ressurs
+type alias Ressurser =
+    { antall : Int
+    , perId : Dict String (List Utsagn)
+    , sortert : List String
     , valgt : String
     }
-
-
-type alias Modell =
-    { graf : Maybe Graf, beskjed : String }
-
-
-type Melding
-    = Leser String
-    | Feil String
-    | Åpnet Fil
-    | Velg String
-
-
-main : Program () Modell Melding
-main =
-    Browser.element
-        { init = \_ -> ( { graf = Nothing, beskjed = "" }, Cmd.none )
-        , view = view
-        , update = \melding modell -> ( update melding modell, Cmd.none )
-        , subscriptions =
-            \_ -> Sub.batch [ leserModell Leser, modellFeil Feil, modellLest Åpnet ]
-        }
-
-
-update : Melding -> Modell -> Modell
-update melding modell =
-    case melding of
-        Leser filnavn ->
-            { modell | beskjed = "Leser " ++ filnavn ++ " …" }
-
-        Feil beskjed ->
-            { modell | beskjed = beskjed }
-
-        Åpnet fil ->
-            { modell | graf = Just (lesGraf fil), beskjed = "" }
-
-        Velg id ->
-            { modell | graf = Maybe.map (\graf -> { graf | valgt = id }) modell.graf }
 
 
 ressursId : Ledd -> String
@@ -83,152 +66,86 @@ ressursId ledd =
         ledd.verdi
 
 
-etikett : Utsagn -> Maybe ( Int, String )
-etikett { predikat, objekt } =
-    if
-        objekt.slag
-            == "Literal"
-            && not (String.isEmpty (String.trim objekt.verdi))
-            && List.member predikat.verdi
-                [ "http://www.w3.org/2000/01/rdf-schema#label"
-                , "http://www.w3.org/2004/02/skos/core#prefLabel"
-                ]
-    then
-        let
-            språk =
-                objekt.språk |> Maybe.withDefault "" |> String.toLower |> String.split "-" |> List.head
-
-            prioritet =
-                if List.member språk [ Just "nb", Just "nn", Just "no" ] then
-                    0
-
-                else if språk == Just "" then
-                    1
-
-                else
-                    2
-        in
-        Just ( prioritet, objekt.verdi )
-
-    else
-        Nothing
-
-
-lesGraf : Fil -> Graf
-lesGraf fil =
+ressurser : Graf -> Ressurser
+ressurser graf =
     let
         grupper utsagn =
             Dict.update (ressursId utsagn.subjekt)
                 (Maybe.withDefault [] >> (::) utsagn >> Just)
 
-        lagRessurs id utsagn =
-            { id = id
-            , navn = List.filterMap etikett utsagn |> List.minimum |> Maybe.map Tuple.second |> Maybe.withDefault id
-            , utsagn = utsagn
-            }
+        perId =
+            List.foldr grupper Dict.empty graf.utsagn
 
-        ressurser =
-            List.foldr grupper Dict.empty fil.utsagn |> Dict.map lagRessurs
-
-        sortering ressurs =
-            ( if String.startsWith "_:" ressurs.id then
+        sortering id =
+            ( if String.startsWith "_:" id then
                 1
 
               else
                 0
-            , String.toLower ressurs.navn
+            , String.toLower (Rdf.navn graf id)
             )
 
         sortert =
-            Dict.values ressurser |> List.sortBy sortering
+            Dict.keys perId |> List.sortBy sortering
     in
-    { filnavn = fil.filnavn
-    , antall = List.length fil.utsagn
-    , ressurser = ressurser
+    { antall = List.length graf.utsagn
+    , perId = perId
     , sortert = sortert
-    , valgt = List.head sortert |> Maybe.map .id |> Maybe.withDefault ""
+    , valgt = List.head sortert |> Maybe.withDefault ""
     }
 
 
-view : Modell -> Html Melding
-view modell =
-    div []
-        [ Toppfelt.view Toppfelt.Kompakt
-        , main_ [ A.class "egen-modell" ]
-            [ p [] [ a [ A.href "/" ] [ text "Tilbake til temaoversikten" ] ]
-            , h1 [] [ text "Egen modell" ]
-            , p [] [ text "Åpne en Turtle-fil (.ttl) for å utforske ressursene og egenskapene i modellen din. Filen leses lokalt i nettleseren." ]
-            , div [ A.class "modellfilvalg" ]
-                [ label [ A.for "modellfil" ] [ text "Velg Turtle-fil" ]
-                , input [ A.type_ "file", A.id "modellfil", A.accept ".ttl,text/turtle" ] []
-                ]
-            , p [ A.class "modellstatus", A.attribute "role" "status" ] [ text modell.beskjed ]
-            , Maybe.map visGraf modell.graf |> Maybe.withDefault (text "")
-            ]
-        ]
-
-
-visGraf : Graf -> Html Melding
-visGraf graf =
+visRessurser : msg -> (String -> msg) -> Graf -> Ressurser -> Html msg
+visRessurser åpne velg graf data =
     let
         antall =
-            Dict.size graf.ressurser
+            Dict.size data.perId
 
-        visValg ressurs =
-            option [ A.value ressurs.id, A.selected (ressurs.id == graf.valgt) ] [ text ressurs.navn ]
+        visValg id =
+            option [ A.value id, A.selected (id == data.valgt) ] [ text (Rdf.navn graf id) ]
+
+        visLedd ledd =
+            let
+                id =
+                    ressursId ledd
+            in
+            if ledd.slag /= "Literal" && Dict.member id data.perId then
+                button [ A.type_ "button", A.class "ressurslenke", A.title id, onClick (velg id) ]
+                    [ text (Rdf.navn graf id) ]
+
+            else
+                text (SparqlResultat.tilCelle ledd).tekst
+
+        visRad { predikat, objekt } =
+            tr [] [ td [] [ visLedd predikat ], td [] [ visLedd objekt ] ]
     in
-    section [ A.class "modellinnhold" ]
-        [ h2 [] [ text graf.filnavn ]
-        , p [ A.attribute "role" "status" ]
-            [ text
-                (if antall == 0 then
-                    "Filen inneholder ingen RDF-utsagn."
-
-                 else
-                    String.fromInt graf.antall
-                        ++ " utsagn om "
-                        ++ String.fromInt antall
-                        ++ (if antall == 1 then
-                                " ressurs."
-
-                            else
-                                " ressurser."
-                           )
-                )
-            ]
-        , case Dict.get graf.valgt graf.ressurser of
+    main_ [ A.class "modellinnhold" ]
+        [ header [ A.class "oversiktshode" ]
+            [ h1 [] [ text "Ressurser" ], SparqlHefte.åpner åpne "SPARQL" ]
+        , case Dict.get data.valgt data.perId of
             Nothing ->
-                text ""
+                p [ A.attribute "role" "status" ] [ text "Filen inneholder ingen RDF-utsagn." ]
 
-            Just valgt ->
+            Just utsagn ->
                 div []
-                    [ label [ A.for "modellressurs" ] [ text "Velg ressurs" ]
-                    , select [ A.id "modellressurs", onInput Velg ] (List.map visValg graf.sortert)
-                    , p [ A.class "ressurs-id" ] [ code [] [ text valgt.id ] ]
-                    , table [ A.class "modellutsagn", A.attribute "aria-label" ("Utsagn om " ++ valgt.navn) ]
+                    [ p [ A.attribute "role" "status" ]
+                        [ text
+                            (String.fromInt data.antall ++ " utsagn om " ++ String.fromInt antall
+                                ++ (if antall == 1 then
+                                        " ressurs."
+
+                                    else
+                                        " ressurser."
+                                   )
+                            )
+                        ]
+                    , label [ A.for "modellressurs" ] [ text "Velg ressurs" ]
+                    , select [ A.id "modellressurs", onInput velg ] (List.map visValg data.sortert)
+                    , p [ A.class "ressurs-id" ] [ code [] [ text data.valgt ] ]
+                    , table [ A.class "modellutsagn", A.attribute "aria-label" ("Utsagn om " ++ Rdf.navn graf data.valgt) ]
                         [ thead []
                             [ tr [] [ th [ A.scope "col" ] [ text "Egenskap" ], th [ A.scope "col" ] [ text "Verdi" ] ] ]
-                        , tbody []
-                            (List.map
-                                (\{ predikat, objekt } ->
-                                    tr [] [ td [] [ visLedd graf predikat ], td [] [ visLedd graf objekt ] ]
-                                )
-                                valgt.utsagn
-                            )
+                        , tbody [] (List.map visRad utsagn)
                         ]
                     ]
         ]
-
-
-visLedd : Graf -> Ledd -> Html Melding
-visLedd graf ledd =
-    case ( ledd.slag, Dict.get (ressursId ledd) graf.ressurser ) of
-        ( "Literal", _ ) ->
-            text (SparqlResultat.tilCelle ledd).tekst
-
-        ( _, Just ressurs ) ->
-            button [ A.type_ "button", A.class "ressurslenke", A.title ressurs.id, onClick (Velg ressurs.id) ]
-                [ text ressurs.navn ]
-
-        _ ->
-            text (SparqlResultat.tilCelle ledd).tekst

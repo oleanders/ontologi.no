@@ -1,4 +1,4 @@
-module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, xsd, objekter, alleVia, lesNorsk, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, underklasser, utenEmne, verdityper)
+module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, lokalnavn, xsd, objekter, alleVia, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, underklasser, utenEmne, verdityper)
 
 import Dict exposing (Dict)
 import Set exposing (Set)
@@ -33,12 +33,36 @@ type alias Kant =
 type alias Graf =
     { utsagn : List Utsagn
     , sider : Dict String Sidelenke
+    , perSubjekt : Dict String (List Utsagn)
+    , pekerTil : Dict ( String, String ) (List String)
     }
 
 
 fraUtsagn : List Sidelenke -> List Utsagn -> Graf
 fraUtsagn sider utsagn =
-    { utsagn = utsagn, sider = Dict.fromList (List.map (\side -> ( side.iri, side )) sider) }
+    let
+        registrer rad ( perSubjekt, pekerTil ) =
+            if rad.subjekt.slag /= "NamedNode" then
+                ( perSubjekt, pekerTil )
+
+            else
+                ( Dict.update rad.subjekt.verdi (Maybe.withDefault [] >> (::) rad >> Just) perSubjekt
+                , if rad.objekt.slag == "NamedNode" then
+                    Dict.update ( rad.predikat.verdi, rad.objekt.verdi )
+                        (Maybe.withDefault [] >> (::) rad.subjekt.verdi >> Just) pekerTil
+
+                  else
+                    pekerTil
+                )
+
+        ( subjekter, lenker ) =
+            List.foldr registrer ( Dict.empty, Dict.empty ) utsagn
+    in
+    { utsagn = utsagn
+    , sider = Dict.fromList (List.map (\side -> ( side.iri, side )) sider)
+    , perSubjekt = subjekter
+    , pekerTil = lenker
+    }
 
 
 rdfs : String
@@ -61,63 +85,74 @@ erEmne graf iri =
     Dict.get iri graf.sider |> Maybe.map .erEmne |> Maybe.withDefault False
 
 
-lesNorsk : Graf -> String -> String -> Maybe String
-lesNorsk graf iri egenskap =
-    graf.utsagn
-        |> List.filterMap
-            (\{ subjekt, predikat, objekt } ->
-                if subjekt.slag == "NamedNode" && subjekt.verdi == iri && predikat.verdi == egenskap && objekt.slag == "Literal" && objekt.språk == Just "nb" then
-                    Just objekt.verdi
+foretrukketTekst : Graf -> String -> List String -> Maybe String
+foretrukketTekst graf iri egenskaper =
+    let
+        språkvalg ledd =
+            case String.split "-" (String.toLower (Maybe.withDefault "" ledd.språk)) of
+                "nb" :: _ -> 0
+                "no" :: _ -> 1
+                "nn" :: _ -> 1
+                "" :: _ -> 2
+                _ -> 3
 
-                else
-                    Nothing
-            )
+        prioriter { predikat, objekt } =
+            if objekt.slag == "Literal" && not (String.isEmpty (String.trim objekt.verdi)) then
+                egenskaper
+                    |> List.indexedMap Tuple.pair
+                    |> List.filter (\( _, egenskap ) -> egenskap == predikat.verdi)
+                    |> List.head
+                    |> Maybe.map (\( rang, _ ) -> ( ( språkvalg objekt, rang ), objekt.verdi ))
+
+            else
+                Nothing
+    in
+    Dict.get iri graf.perSubjekt
+        |> Maybe.withDefault []
+        |> List.filterMap prioriter
+        |> List.sortBy Tuple.first
         |> List.head
+        |> Maybe.map Tuple.second
 
 
 navn : Graf -> String -> String
 navn graf iri =
-    lesNorsk graf iri
-        (if erEmne graf iri then
-            skos ++ "prefLabel"
+    let
+        etiketter =
+            if erEmne graf iri then
+                [ skos ++ "prefLabel", rdfs ++ "label" ]
 
-         else
-            rdfs ++ "label"
-        )
-        |> Maybe.withDefault iri
+            else
+                [ rdfs ++ "label", skos ++ "prefLabel" ]
+    in
+    foretrukketTekst graf iri etiketter |> Maybe.withDefault (lokalnavn iri)
 
 
 beskrivelse : Graf -> String -> String
 beskrivelse graf iri =
-    lesNorsk graf iri
-        (if erEmne graf iri then
-            skos ++ "definition"
+    let
+        egenskaper =
+            if erEmne graf iri then
+                [ skos ++ "definition", rdfs ++ "comment" ]
 
-         else
-            rdfs ++ "comment"
-        )
-        |> Maybe.withDefault ""
+            else
+                [ rdfs ++ "comment", skos ++ "definition" ]
+    in
+    foretrukketTekst graf iri egenskaper |> Maybe.withDefault ""
 
 
 innkommende : Graf -> String -> String -> List String
 innkommende graf egenskap iri =
-    graf.utsagn
-        |> List.filterMap
-            (\{ subjekt, predikat, objekt } ->
-                if subjekt.slag == "NamedNode" && predikat.verdi == egenskap && objekt.slag == "NamedNode" && objekt.verdi == iri then
-                    Just subjekt.verdi
-
-                else
-                    Nothing
-            )
+    Dict.get ( egenskap, iri ) graf.pekerTil |> Maybe.withDefault []
 
 
 objekter : Graf -> String -> String -> List String
 objekter graf egenskap iri =
-    graf.utsagn
+    Dict.get iri graf.perSubjekt
+        |> Maybe.withDefault []
         |> List.filterMap
-            (\{ subjekt, predikat, objekt } ->
-                if subjekt.slag == "NamedNode" && subjekt.verdi == iri && predikat.verdi == egenskap && objekt.slag == "NamedNode" then
+            (\{ predikat, objekt } ->
+                if predikat.verdi == egenskap && objekt.slag == "NamedNode" then
                     Just objekt.verdi
 
                 else
@@ -125,23 +160,54 @@ objekter graf egenskap iri =
             )
 
 
+underemner : Graf -> String -> List String
+underemner graf iri =
+    innkommende graf (skos ++ "broader") iri ++ objekter graf (skos ++ "narrower") iri
+        |> List.filter (erEmne graf)
+
+
 emneRot : Graf -> List String
 emneRot graf =
-    objekter graf (skos ++ "hasTopConcept") "https://ontologi.no/tema/emner"
+    let
+        emner =
+            Dict.values graf.sider |> List.filter .erEmne |> List.map .iri
+
+        erRot iri =
+            not (List.isEmpty (innkommende graf (skos ++ "hasTopConcept") iri))
+                || not (List.isEmpty (objekter graf (skos ++ "topConceptOf") iri))
+                || not (List.any (erEmne graf)
+                    (objekter graf (skos ++ "broader") iri ++ innkommende graf (skos ++ "narrower") iri))
+
+        røtter =
+            List.filter erRot emner
+
+        -- En syklus uten en oppgitt rot trenger én inngang fra menyen.
+        leggTil iri ( sett, ekstra ) =
+            if Set.member iri sett then
+                ( sett, ekstra )
+
+            else
+                ( besøk (underemner graf) [ iri ] sett, iri :: ekstra )
+
+        ( _, flere ) =
+            List.foldl leggTil ( besøk (underemner graf) røtter Set.empty, [] ) emner
+    in
+    røtter ++ List.reverse flere
 
 
 utenEmne : Graf -> List Sidelenke -> List String
 utenEmne graf sider =
     sider
-        |> List.filter (\side -> not side.erEmne && List.isEmpty (objekter graf emneEgenskap side.iri))
+        |> List.filter (\side -> not side.erEmne && not (List.any (erEmne graf) (objekter graf emneEgenskap side.iri)))
         |> List.map .iri
 
 
 emneBarn : Graf -> String -> List String
 emneBarn graf iri =
-    innkommende graf (skos ++ "broader") iri
-        ++ innkommende graf emneEgenskap iri
+    underemner graf iri ++ innkommende graf emneEgenskap iri
         |> List.filter (\id -> Dict.member id graf.sider)
+        |> Set.fromList
+        |> Set.toList
 
 
 overklasser : Graf -> String -> List String
@@ -156,15 +222,21 @@ underklasser graf =
 
 alleVia : (String -> List String) -> String -> Set String
 alleVia naboer start =
-    let
-        besøk iri sett =
+    besøk naboer [ start ] Set.empty
+
+
+besøk : (String -> List String) -> List String -> Set String -> Set String
+besøk naboer kø sett =
+    case kø of
+        [] ->
+            sett
+
+        iri :: resten ->
             if Set.member iri sett then
-                sett
+                besøk naboer resten sett
 
             else
-                List.foldl besøk (Set.insert iri sett) (naboer iri)
-    in
-    besøk start Set.empty
+                besøk naboer (naboer iri ++ resten) (Set.insert iri sett)
 
 
 direkteEgenskaper : Graf -> String -> List String
@@ -191,35 +263,31 @@ arvedeEgenskaper graf iri =
 diagramFor : Graf -> String -> { noder : List { id : String, navn : String, sti : String }, kanter : List Kant }
 diagramFor graf tema =
     let
+        klassesider =
+            Dict.values graf.sider |> List.filter (not << .erEmne)
+
         klasser =
-            alleVia (innkommende graf (skos ++ "broader")) tema
-                |> Set.toList
-                |> List.concatMap (innkommende graf emneEgenskap)
-                |> Set.fromList
+            if String.isEmpty tema then
+                Set.fromList (List.map .iri klassesider)
+
+            else
+                alleVia (underemner graf) tema
+                    |> Set.toList
+                    |> List.concatMap (innkommende graf emneEgenskap)
+                    |> Set.fromList
 
         relasjoner =
-            graf.utsagn
-                |> List.filterMap
-                    (\{ subjekt, predikat, objekt } ->
-                        if predikat.verdi == "http://www.w3.org/1999/02/22-rdf-syntax-ns#type" && objekt.verdi == "http://www.w3.org/2002/07/owl#ObjectProperty" then
-                            Just subjekt.verdi
-
-                        else
-                            Nothing
-                    )
-                |> List.concatMap
-                    (\egenskap ->
-                        objekter graf (rdfs ++ "domain") egenskap
-                            |> List.concatMap
-                                (\fra ->
-                                    List.map (\til -> { fra = fra, til = til, navn = navn graf egenskap })
-                                        (verdityper graf egenskap)
-                                )
-                    )
+            klassesider
+                |> List.concatMap (\fra ->
+                    direkteEgenskaper graf fra.iri
+                        |> List.concatMap (\egenskap ->
+                            verdityper graf egenskap
+                                |> List.map (\til -> { fra = fra.iri, til = til, navn = navn graf egenskap })
+                        )
+                   )
 
         arv =
-            Dict.values graf.sider
-                |> List.filter (not << .erEmne)
+            klassesider
                 |> List.concatMap
                     (\side ->
                         List.map (\forelder -> { fra = side.iri, til = forelder, navn = "er en type" })
@@ -273,3 +341,14 @@ kort iri =
 
     else
         iri
+
+
+lokalnavn : String -> String
+lokalnavn iri =
+    String.replace "#" "/" iri
+        |> String.replace ":" "/"
+        |> String.split "/"
+        |> List.reverse
+        |> List.head
+        |> Maybe.andThen (\navnedel -> if String.isEmpty navnedel then Nothing else Just navnedel)
+        |> Maybe.withDefault iri

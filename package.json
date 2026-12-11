@@ -9,7 +9,7 @@
     "hosting:lokal": "bunx firebase-tools emulators:start --only hosting --project demo-ontologi",
     "lint": "bun lint.js",
     "bygg:sparql": "bun build frontend/sparql.js frontend/sparql-worker.js --target=browser --format=esm --outdir=dist --minify",
-    "bygg:modell": "bun build frontend/egen-modell.js frontend/modell-worker.js --target=browser --format=esm --outdir=dist --minify"
+    "bygg:modell": "bun build frontend/modell-worker.js --target=browser --format=esm --outdir=dist --minify"
   },
   "dependencies": {
     "@comunica/query-sparql-rdfjs-lite": "5.5.1",

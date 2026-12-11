@@ -1,5 +1,6 @@
-module Sparql exposing (Melding(..), Modell, redigering, resultat, forSide, arbeidsflate, init, motta, update, view)
+module Sparql exposing (Melding(..), Modell, spørreside, resultat, arbeidsflate, init, motta, update, view)
 
+import Dict exposing (Dict)
 import Html exposing (Html, a, button, form, h1, label, main_, p, table, tbody, td, text, textarea, th, thead, tr)
 import Html.Attributes as A exposing (attribute, disabled, for, href, id, rows, scope, style, type_, value)
 import Html.Events exposing (onInput, onSubmit)
@@ -9,6 +10,8 @@ import SparqlResultat exposing (Svar)
 
 type alias Modell =
     { kontekst : Maybe Sidelenke
+    , sider : Dict String Sidelenke
+    , filnavn : String
     , tekst : String
     , venter : Bool
     , svar : Maybe Svar
@@ -29,19 +32,48 @@ innledning =
         ++ "\n\n"
 
 
-forSide : Sidelenke -> String
-forSide side =
-    innledning
-        ++ (if side.erEmne then
-                """SELECT DISTINCT ?begrep ?navn WHERE {
-  ?emne skos:broader* <""" ++ side.iri ++ """> .
-  ?begrep a owl:Class ; dcterms:subject ?emne ; rdfs:label ?navn .
-  FILTER (lang(?navn) = "nb")
+alleUtsagn : String
+alleUtsagn =
+    "SELECT ?subjekt ?predikat ?objekt WHERE {\n  ?subjekt ?predikat ?objekt .\n}\nLIMIT 100"
+
+
+klassevalg : Bool -> String -> String
+klassevalg lokal variabel =
+    if lokal then
+        variabel ++ " a ?type .\n  VALUES ?type { owl:Class rdfs:Class }"
+
+    else
+        variabel ++ " a owl:Class ."
+
+
+navnevalg : Bool -> String -> String
+navnevalg lokal variabel =
+    if lokal then
+        "OPTIONAL { " ++ variabel ++ " rdfs:label|skos:prefLabel ?navn }"
+
+    else
+        variabel ++ " rdfs:label ?navn .\n  FILTER (lang(?navn) = \"nb\")"
+
+
+forSide : Bool -> Sidelenke -> String
+forSide lokal side =
+    let
+        gyldig tegn =
+            Char.toCode tegn > 32 && not (String.contains (String.fromChar tegn) "<>\"{}|^`\\")
+    in
+    if not (String.all gyldig side.iri) then
+        alleUtsagn
+
+    else if side.erEmne then
+        """SELECT DISTINCT ?begrep ?navn WHERE {
+  ?emne (skos:broader|^skos:narrower)* <""" ++ side.iri ++ """> .
+  ?begrep dcterms:subject ?emne .
+  """ ++ klassevalg lokal "?begrep" ++ "\n  " ++ navnevalg lokal "?begrep" ++ """
 }
 ORDER BY ?navn"""
 
-            else
-                """SELECT DISTINCT ?egenskap ?navn ?rolle ?klasse WHERE {
+    else
+        """SELECT DISTINCT ?egenskap ?navn ?rolle ?klasse WHERE {
   {
     <""" ++ side.iri ++ """> rdfs:subClassOf* ?klasse .
     ?egenskap rdfs:domain ?klasse .
@@ -51,18 +83,22 @@ ORDER BY ?navn"""
     ?egenskap rdfs:range ?klasse .
     BIND("Peker hit" AS ?rolle)
   }
-  ?egenskap rdfs:label ?navn .
-  FILTER (lang(?navn) = "nb")
+  """ ++ navnevalg lokal "?egenskap" ++ """
 }
 ORDER BY ?navn"""
-           )
 
 
-init : List Sidelenke -> String -> Modell
-init sider sti =
+init : Dict String Sidelenke -> String -> Maybe String -> Modell
+init register sti valgtFil =
     let
+        sider =
+            Dict.values register
+
+        lokal =
+            valgtFil /= Nothing
+
         samsvarer side =
-            if List.member sti [ "/begrep/Service", "/begrep/service" ] then
+            if not lokal && List.member sti [ "/begrep/Service", "/begrep/service" ] then
                 side.iri == "https://ontologi.no/begrep/Service"
 
             else
@@ -70,18 +106,25 @@ init sider sti =
 
         kontekst =
             List.filter samsvarer sider |> List.head
+
+        spørring =
+            case kontekst of
+                Just side ->
+                    forSide lokal side
+
+                Nothing ->
+                    if lokal && not (List.any (not << .erEmne) sider) then
+                        alleUtsagn
+
+                    else
+                        (if lokal then "SELECT DISTINCT" else "SELECT")
+                            ++ " ?klasse ?navn WHERE {\n  " ++ klassevalg lokal "?klasse"
+                            ++ "\n  " ++ navnevalg lokal "?klasse" ++ "\n}\nORDER BY ?navn"
     in
     { kontekst = kontekst
-    , tekst =
-        Maybe.map forSide kontekst
-            |> Maybe.withDefault
-                (innledning
-                    ++ """SELECT ?klasse ?navn WHERE {
-  ?klasse a owl:Class ; rdfs:label ?navn .
-  FILTER (lang(?navn) = "nb")
-}
-ORDER BY ?navn"""
-                )
+    , sider = if lokal then register else Dict.empty
+    , filnavn = Maybe.withDefault "ontologi.ttl" valgtFil
+    , tekst = innledning ++ spørring
     , venter = False
     , svar = Nothing
     }
@@ -125,14 +168,19 @@ view modell =
 arbeidsflate : Modell -> Html Melding
 arbeidsflate modell =
     Html.div [ A.class "sparql-oppslag" ]
-        [ Html.div [ A.class "spørreside" ]
-            [ p [] [ text "Spørringen kjøres lokalt mot ontologi.ttl." ]
-            , redigering modell
-            ]
+        [ spørreside modell
         , Html.section [ A.class "svarside", attribute "aria-label" "Resultat" ]
             [ Html.h3 [] [ text "Resultat" ]
             , resultat modell
             ]
+        ]
+
+
+spørreside : Modell -> Html Melding
+spørreside modell =
+    Html.div [ A.class "spørreside" ]
+        [ p [] [ text ("Spørringen kjøres lokalt mot " ++ modell.filnavn ++ ".") ]
+        , redigering modell
         ]
 
 
@@ -153,13 +201,22 @@ resultat : Modell -> Html Melding
 resultat modell =
     let
         visFelt felt =
+            let
+                iri =
+                    Maybe.withDefault felt.tekst felt.iri
+            in
             td []
-                [ case felt.iri of
-                    Just iri ->
-                        a [ href iri, A.title iri ] [ text felt.tekst ]
+                [ case Dict.get iri modell.sider of
+                    Just side ->
+                        a [ href side.sti, A.title iri ] [ text felt.tekst ]
 
                     Nothing ->
-                        text felt.tekst
+                        case felt.iri of
+                            Just url ->
+                                a [ href url, A.title url ] [ text felt.tekst ]
+
+                            Nothing ->
+                                text felt.tekst
                 ]
     in
     Html.div []

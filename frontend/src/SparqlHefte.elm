@@ -20,10 +20,7 @@ view modell =
             [ Html.div [ A.class "heftebok" ]
                 [ Html.section [ A.class "hefteside venstreside" ]
                     [ Html.header [ A.class "heftehode" ] [ Html.h2 [ id "heftetittel" ] [ text "SPARQL" ] ]
-                    , Html.div [ A.class "spørreside" ]
-                        [ Html.p [] [ text "Spørringen kjøres lokalt mot ontologi.ttl." ]
-                        , Sparql.redigering modell
-                        ]
+                    , Sparql.spørreside modell
                     ]
                 , Html.section [ A.class "hefteside høyreside", attribute "aria-label" "Resultat" ]
                     [ Html.div [ A.class "svarside" ]

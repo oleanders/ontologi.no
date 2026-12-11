@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { kjorSparql, lesGraf } from "../dist/sparql-worker.js";
+import { opprettSpørremotor } from "./sparql.js";
 import { provFormater } from "./teststotte/elm.js";
 
 const graf = lesGraf(`
@@ -101,5 +102,40 @@ test("SERVICE og FROM henter aldri eksterne data", async () => {
     expect(forespørsler).toBe(0);
   } finally {
     globalThis.fetch = opprinnelig;
+  }
+});
+
+test("sender lokal modell til hver ny arbeider og avbryter ventende svar ved navigasjon", () => {
+  const arbeidere = [];
+  const opprinnelig = globalThis.Worker;
+  globalThis.Worker = class {
+    meldinger = [];
+    stoppet = false;
+    constructor() { arbeidere.push(this); }
+    postMessage(data) { this.meldinger.push(data); }
+    terminate() { this.stoppet = true; }
+  };
+  const kilde = { turtle: "<#bil> <urn:navn> \"Bilen\" .", baseIRI: "file:///bil.ttl" };
+  const spørring = "SELECT * WHERE { ?s ?p ?o }";
+  const svar = [];
+  const kjør = opprettSpørremotor(rad => svar.push(rad), kilde);
+  try {
+    kjør(spørring);
+    expect(arbeidere[0].meldinger).toEqual([kilde, spørring]);
+    arbeidere[0].onmessage({ data: { boolsk: true } });
+    kjør(spørring);
+    expect(arbeidere[0].meldinger).toEqual([kilde, spørring, spørring]);
+
+    arbeidere[0].onerror();
+    kjør(spørring);
+    expect(arbeidere[0].stoppet).toBe(true);
+    expect(arbeidere[1].meldinger).toEqual([kilde, spørring]);
+    kjør.stopp();
+    expect(arbeidere[1].stoppet).toBe(true);
+    expect(arbeidere[1].onmessage).toBe(null);
+    expect(svar).toHaveLength(2);
+  } finally {
+    kjør.stopp();
+    globalThis.Worker = opprinnelig;
   }
 });

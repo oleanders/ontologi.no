@@ -14,6 +14,8 @@ import SparqlHefte
 type alias Side =
     { iri : String
     , turtleSti : String
+    , modellSti : String
+    , forside : String
     , eksempler : List Eksempel
     , klasseskjemaer : List Format
     }
@@ -30,10 +32,17 @@ lenke graf iri =
 
 
 view : msg -> (String -> msg) -> (String -> msg) -> { eksempel : String, klasse : String } -> Graf -> Side -> Html msg
-view åpne velgEksempel velgKlasse format graf { iri, turtleSti, eksempler, klasseskjemaer } =
+view åpne velgEksempel velgKlasse format graf { iri, turtleSti, modellSti, forside, eksempler, klasseskjemaer } =
     let
         erEmne =
             Dict.get iri graf.sider |> Maybe.map .erEmne |> Maybe.withDefault False
+
+        turtleLenke sti filnavn tekst =
+            if String.startsWith "blob:" sti then
+                a [ href sti, Html.Attributes.download filnavn ] [ text tekst ]
+
+            else
+                a [ href sti ] [ text tekst ]
 
         klasserelasjon tittel klasser =
             if List.isEmpty klasser then
@@ -98,7 +107,7 @@ view åpne velgEksempel velgKlasse format graf { iri, turtleSti, eksempler, klas
 
     in
     main_ []
-        ([ Meny.view åpne graf iri
+        ([ Meny.view åpne forside graf iri
          , p [ Html.Attributes.class "seriemerke" ]
             [ text
                 (if erEmne then
@@ -126,9 +135,9 @@ view åpne velgEksempel velgKlasse format graf { iri, turtleSti, eksempler, klas
             ++ Eksempler.view (Rdf.navn graf) velgEksempel format.eksempel eksempler
             ++ [ p [] [ text ("IRI: " ++ iri) ]
                , p []
-                    [ a [ href turtleSti ] [ text "Turtle for denne siden" ]
+                    [ turtleLenke turtleSti "utdrag.ttl" "Turtle for denne siden"
                     , text " · "
-                    , a [ href "/ontologi.ttl" ] [ text "Hele ontologien i Turtle" ]
+                    , turtleLenke modellSti "modell.ttl" "Hele ontologien i Turtle"
                     ]
                ]
         )

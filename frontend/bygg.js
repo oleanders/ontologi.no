@@ -1,4 +1,5 @@
-import { Parser, Writer } from "n3";
+import { Parser } from "n3";
+import { skrivTurtle } from "./turtle.js";
 import { lesEksempler } from "./eksempler.js";
 import { utsagnFraTrippel } from "./rdf-ledd.js";
 
@@ -49,6 +50,8 @@ const egenskapsIrier = new Set(tripler.filter(({ predicate, object }) =>
   ].includes(object.value)
 ).map(({ subject }) => subject.value));
 const eksemplerPerKlasse = await lesEksempler(klasser, egenskapsIrier);
+await Bun.write("dist/app.js", Bun.file("frontend/app.js"));
+await Bun.write("dist/egen-modell.js", Bun.file("frontend/egen-modell.js"));
 await Bun.write("dist/stil.css", Bun.file("frontend/stil.css"));
 await Bun.write("dist/sparql-omslag.jpg", Bun.file("frontend/sparql-omslag.jpg"));
 for (const mønster of ["fonter/*", "temabilder/*.webp"]) {
@@ -61,7 +64,7 @@ const sidemeta = `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffcf24">`;
 
-function appSkall(navn, turtleSti, elmSti = "/elm.js") {
+function appSkall(navn, turtleSti) {
   const lenker = '<a href="/">Ontologi.no</a>' +
     (turtleSti ? ` · <a href="${turtleSti}">Last ned Turtle</a>` : "");
   return `<div class="sideark">
@@ -69,20 +72,8 @@ function appSkall(navn, turtleSti, elmSti = "/elm.js") {
 <noscript><main><h1>${htmlTekst(navn)}</h1><p>Visningen trenger JavaScript.</p>${lenker}</main></noscript>
 <p id="lastefeil" hidden>Kunne ikke laste visningen. ${lenker}</p>
 </div>
-<script src="${elmSti}" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
+<script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
 }
-
-const kobleSparql = `let motor;
-  app.ports.kjorSparql.subscribe(async tekst => {
-    try {
-      motor ??= import("/sparql.js").then(modul =>
-        modul.opprettSpørremotor(resultat => app.ports.mottaSparql.send(resultat)));
-      (await motor)(tekst);
-    } catch {
-      motor = undefined;
-      app.ports.mottaSparql.send({ feil: "Kunne ikke laste spørremotoren." });
-    }
-  });`;
 
 async function skrivSide(sti, navn, iri, turtleSti, klasseTurtle = null) {
   const data = JSON.stringify({ iri, turtleSti, sider, utsagn, klasseTurtle, eksempler: eksemplerPerKlasse.get(iri) ?? [], sparqlKontekst: null, forrigeReplikk: null }).replaceAll("<", "\\u003c");
@@ -97,63 +88,9 @@ ${sidemeta}
 </head>
 <body>
 ${appSkall(navn, turtleSti)}
-<script>
-if (window.Elm) {
-  const flags = ${data};
-  try { flags.forrigeReplikk = sessionStorage.getItem("ontologi.sisteReplikk"); } catch {}
-  const app = Elm.Main.init({node: document.getElementById("app"), flags});
-  app.ports.lagreReplikk.subscribe(tekst => {
-    try { sessionStorage.setItem("ontologi.sisteReplikk", tekst); } catch {}
-  });
-  app.ports.apneHefte.subscribe(async () => {
-    const dialog = document.getElementById("sparql-hefte");
-    const bok = dialog.querySelector(".heftebok");
-    delete dialog.dataset.lukker;
-    dialog.showModal();
-    bok.scrollTop = 0;
-
-    async function lukk(hendelse) {
-      hendelse.preventDefault();
-      if (dialog.hasAttribute("data-lukker")) return;
-      bok.style.setProperty("--hefterull", bok.scrollTop + "px");
-      dialog.dataset.lukker = "";
-      bok.inert = true;
-      const vendinger = bok.getAnimations({ subtree: true }).filter(vending => vending.currentTime > 0);
-      await Promise.allSettled(vendinger.map(vending => {
-        vending.playbackRate = -2;
-        vending.play();
-        return vending.finished;
-      }));
-      dialog.close();
-    }
-
-    dialog.oncancel = lukk;
-    dialog.querySelector(".heftelukk").onsubmit = lukk;
-    const vending = bok.querySelector(".hefteblad").getAnimations()[0];
-    bok.inert = Boolean(vending);
-    if (vending) {
-      // Endret bevegelsesinnstilling kan avbryte vendingen.
-      await vending.finished.catch(() => {});
-      if (!dialog.hasAttribute("data-lukker")) bok.inert = false;
-    }
-  });
-  function lagre(nøkkel, format) {
-    try { localStorage.setItem(nøkkel, format); } catch {}
-  }
-  app.ports.lagreFormat.subscribe(format => lagre("ontologi.eksempelformat", format));
-  app.ports.lagreKlasseformat.subscribe(format => lagre("ontologi.klasseformat", format));
-  function lesFormat() {
-    try {
-      app.ports.lagretFormat.send({
-        eksempel: localStorage.getItem("ontologi.eksempelformat") ?? "",
-        klasse: localStorage.getItem("ontologi.klasseformat") ?? "",
-      });
-    } catch {}
-  }
-  lesFormat();
-  window.addEventListener("pageshow", event => { if (event.persisted) lesFormat(); });
-  ${kobleSparql}
-}
+<script type="module" onerror="document.getElementById('lastefeil').hidden = false">
+  import { startApp } from "/app.js";
+  if (window.Elm) startApp(${data});
 </script>
 </body>
 </html>
@@ -170,7 +107,7 @@ ${sidemeta}
 <link rel="stylesheet" href="/stil.css">
 </head>
 <body>
-${appSkall("Åpne egen modell", null, "/egen-modell-elm.js")}
+${appSkall("Åpne egen modell", null)}
 <script type="module" src="/egen-modell.js" onerror="document.getElementById('lastefeil').hidden = false"></script>
 </body>
 </html>
@@ -192,7 +129,7 @@ for (const { iri, sti, erEmne } of sider) {
 
   // Snarvei: ta med begrepet og dets direkte egenskaper, ikke hele nabografen.
   const utdrag = tripler.filter(({ subject }) => subject.value === iri || egenskaper.has(subject.value));
-  const writer = new Writer({ prefixes: {
+  const ttl = await skrivTurtle(utdrag, {
     begrep,
     tema,
     skos,
@@ -200,10 +137,6 @@ for (const { iri, sti, erEmne } of sider) {
     rdfs,
     owl: "http://www.w3.org/2002/07/owl#",
     xsd: "http://www.w3.org/2001/XMLSchema#",
-  } });
-  const ttl = await new Promise((resolve, reject) => {
-    writer.addQuads(utdrag);
-    writer.end((feil, ttl) => feil ? reject(feil) : resolve(ttl));
   });
   await Bun.write(`dist${turtleSti}`, ttl);
   await skrivSide(sti, navn, iri, turtleSti, erEmne ? null : ttl.trimEnd());
@@ -221,13 +154,9 @@ ${sidemeta}
 </head>
 <body>
 ${appSkall("SPARQL", "/ontologi.ttl")}
-<script type="module">
-  const sti = window.location.hash.slice(1);
-  const app = Elm.Main.init({
-    node: document.getElementById("app"),
-    flags: { ...${sparqlFlagg}, sparqlKontekst: sti },
-  });
-  ${kobleSparql}
+<script type="module" onerror="document.getElementById('lastefeil').hidden = false">
+  import { startApp } from "/app.js";
+  if (window.Elm) startApp({ ...${sparqlFlagg}, sparqlKontekst: window.location.hash.slice(1) });
 </script>
 </body>
 </html>
