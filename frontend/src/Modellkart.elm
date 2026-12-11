@@ -163,7 +163,7 @@ view graf modell =
     in
     main_ [ H.class "modellkart" ]
         [ p [ H.class "seriemerke" ] [ text "Ekstra stort nummer!" ]
-        , h1 [] [ text "Modellkart i 3D" ]
+        , h1 [] [ text "Modellkart" ]
         , p [] [ text "Dra for å rotere. Bruk rullehjulet eller klyp for å zoome. Velg et begrep for å se egenskaper og koblinger." ]
         , div [ H.class "modellkart-verktøy" ]
             [ div [ H.class "modellkart-begrepsvalg" ]

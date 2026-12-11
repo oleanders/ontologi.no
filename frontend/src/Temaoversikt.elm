@@ -23,7 +23,7 @@ view åpne graf =
         [ header [ class "oversiktshode" ]
             [ h1 [] [ text "Temaoversikt" ]
             , div [ class "oversikt-verktøy" ]
-                [ a [ class "modellkart-lenke", href "/modellkart" ] [ text "Modellkart i 3D" ]
+                [ a [ class "modellkart-lenke", href "/modellkart" ] [ text "Modellkart" ]
                 , SparqlHefte.åpner åpne "SPARQL"
                 ]
             ]
