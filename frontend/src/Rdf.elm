@@ -1,4 +1,4 @@
-module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, xsd, objekter, alleVia, lesNorsk, arvedeEgenskaper, beskrivelse, diagramFor, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, underklasser, utenEmne, verdityper)
+module Rdf exposing (Graf, Kant, Ledd, Sidelenke, Utsagn, begrep, kort, xsd, objekter, alleVia, lesNorsk, arvedeEgenskaper, beskrivelse, diagramFor, heltDiagram, direkteEgenskaper, emneBarn, emneRot, fraUtsagn, navn, overklasser, underklasser, utenEmne, verdityper)
 
 import Dict exposing (Dict)
 import Set exposing (Set)
@@ -27,7 +27,7 @@ type alias Sidelenke =
 
 
 type alias Kant =
-    { fra : String, til : String, navn : String }
+    { fra : String, til : String, navn : String, arv : Bool }
 
 
 type alias Graf =
@@ -188,15 +188,31 @@ arvedeEgenskaper graf iri =
         |> List.filter (\id -> not (List.member id (direkteEgenskaper graf iri)))
 
 
-diagramFor : Graf -> String -> { noder : List { id : String, navn : String, sti : String }, kanter : List Kant }
-diagramFor graf tema =
-    let
-        klasser =
-            alleVia (innkommende graf (skos ++ "broader")) tema
-                |> Set.toList
-                |> List.concatMap (innkommende graf emneEgenskap)
-                |> Set.fromList
+type alias Diagram =
+    { noder : List { id : String, navn : String, sti : String }, kanter : List Kant }
 
+
+diagramFor : Graf -> String -> Diagram
+diagramFor graf tema =
+    alleVia (innkommende graf (skos ++ "broader")) tema
+        |> Set.toList
+        |> List.concatMap (innkommende graf emneEgenskap)
+        |> Set.fromList
+        |> lagDiagram graf
+
+
+heltDiagram : Graf -> Diagram
+heltDiagram graf =
+    Dict.values graf.sider
+        |> List.filter (not << .erEmne)
+        |> List.map .iri
+        |> Set.fromList
+        |> lagDiagram graf
+
+
+lagDiagram : Graf -> Set String -> Diagram
+lagDiagram graf klasser =
+    let
         relasjoner =
             graf.utsagn
                 |> List.filterMap
@@ -212,7 +228,7 @@ diagramFor graf tema =
                         objekter graf (rdfs ++ "domain") egenskap
                             |> List.concatMap
                                 (\fra ->
-                                    List.map (\til -> { fra = fra, til = til, navn = navn graf egenskap })
+                                    List.map (\til -> { fra = fra, til = til, navn = navn graf egenskap, arv = False })
                                         (verdityper graf egenskap)
                                 )
                     )
@@ -222,7 +238,7 @@ diagramFor graf tema =
                 |> List.filter (not << .erEmne)
                 |> List.concatMap
                     (\side ->
-                        List.map (\forelder -> { fra = side.iri, til = forelder, navn = "er en type" })
+                        List.map (\forelder -> { fra = side.iri, til = forelder, navn = "er en type", arv = True })
                             (overklasser graf side.iri)
                     )
 
