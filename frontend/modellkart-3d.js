@@ -26,6 +26,12 @@ function lagBrikke(navn, geometri, kanter, strek, dempetStrek, side, dempetSide)
   const brikke = new Group();
   const ramme = new LineSegments(kanter, strek);
   brikke.add(boks, ramme);
+  for (const del of brikke.children) {
+    const treff = del.raycast;
+    del.raycast = function (...args) {
+      if (brikke.visible) treff.apply(this, args);
+    };
+  }
   brikke.scale.set(lerret.width * 10 / lerret.height, 10, 4);
 
   let farge;
@@ -46,7 +52,7 @@ function lagBrikke(navn, geometri, kanter, strek, dempetStrek, side, dempetSide)
 }
 
 class Modellkart3D extends HTMLElement {
-  static observedAttributes = ["valgt", "vis-arv", "vis-tema"];
+  static observedAttributes = ["valgt", "kartfilter"];
 
   connectedCallback() {
     if (this.kart || !this.grafdata) return;
@@ -66,6 +72,7 @@ class Modellkart3D extends HTMLElement {
       const kart = new ForceGraph3D(this, { controlType: "orbit" });
       this.kart = kart;
       const data = structuredClone(this.grafdata);
+      this.lesFilter();
       this.tema = temaskyer(data.temaer, data.nodes);
       kart.scene().add(this.tema.skyer);
       kart.d3Force("charge").strength(-190);
@@ -85,6 +92,7 @@ class Modellkart3D extends HTMLElement {
         .nodeThreeObject(node => {
           const etikett = lagBrikke(node.navn, geometri, kanter, strek, dempetStrek, [skygge, skygge, lys, skygge], dempetSide);
           etikett.velg(node.id === this.getAttribute("valgt"), false);
+          etikett.brikke.visible = this.filter.noder.has(node.id);
           this.brikker.set(node.id, etikett);
           return etikett.brikke;
         })
@@ -103,6 +111,7 @@ class Modellkart3D extends HTMLElement {
         .onBackgroundClick(() => this.velg(""))
         .onEngineStop(() => {
           this.tema.tegn(this.brikker);
+          this.visSkyer();
           requestAnimationFrame(() => kart.zoomToFit(0, 44));
           kart.onEngineStop(() => {});
         })
@@ -111,8 +120,7 @@ class Modellkart3D extends HTMLElement {
       this.kamerakontroll = kart.controls();
       this.kamerakontroll.addEventListener("change", this.vendMotKamera);
       this.vendMotKamera();
-      this.attributeChangedCallback("vis-arv");
-      this.attributeChangedCallback("vis-tema");
+      this.attributeChangedCallback("kartfilter");
       this.størrelse = new ResizeObserver(() => kart.width(this.clientWidth).height(this.clientHeight));
       this.størrelse.observe(this);
     } catch {
@@ -132,9 +140,8 @@ class Modellkart3D extends HTMLElement {
   vendMotKamera = () => {
     const vinkel = this.kart.camera().quaternion;
     for (const { brikke } of this.brikker.values()) brikke.quaternion.copy(vinkel);
-    const visArv = this.getAttribute("vis-arv") !== "nei";
     for (const [kant, pil] of this.piler) {
-      if ((visArv || !kant.arv) && Number.isFinite(kant.source.x) && Number.isFinite(kant.target.x)) {
+      if (this.vises(kant) && Number.isFinite(kant.source.x) && Number.isFinite(kant.target.x)) {
         this.plasserPil(pil, kant, kant.source, kant.target);
       }
     }
@@ -149,27 +156,44 @@ class Modellkart3D extends HTMLElement {
     return Boolean(valgt && id(kant.source) !== valgt && id(kant.target) !== valgt);
   }
 
+  lesFilter() {
+    const filter = JSON.parse(this.getAttribute("kartfilter"));
+    this.filter = { ...filter, noder: new Set(filter.noder), skjulteTemaer: new Set(filter.skjulteTemaer) };
+  }
+
+  vises(kant) {
+    const { noder, visArv, visRelasjoner } = this.filter;
+    return noder.has(id(kant.source)) && noder.has(id(kant.target)) && (kant.arv ? visArv : visRelasjoner);
+  }
+
+  visSkyer() {
+    this.tema.skyer.visible = this.filter.visTema;
+    for (const sky of this.tema.skyer.children) {
+      sky.visible = !this.filter.skjulteTemaer.has(sky.userData.temaId);
+    }
+  }
+
   attributeChangedCallback(navn) {
     if (!this.kart) return;
-    if (navn === "vis-tema") {
-      this.tema.skyer.visible = this.getAttribute("vis-tema") !== "nei";
-      return;
+    if (navn === "kartfilter") {
+      this.lesFilter();
+      this.visSkyer();
+      this.kart.linkVisibility(kant => this.vises(kant));
     }
-
-    const visArv = this.getAttribute("vis-arv") !== "nei";
-    const vises = kant => visArv || !kant.arv;
-    if (navn === "vis-arv") this.kart.linkVisibility(vises);
 
     const valgt = this.getAttribute("valgt");
     const naboer = new Set([valgt]);
     for (const kant of this.kart.graphData().links) {
-      if (vises(kant) && !this.erDempet(kant)) {
+      if (this.vises(kant) && !this.erDempet(kant)) {
         naboer.add(id(kant.source));
         naboer.add(id(kant.target));
       }
       this.piler.get(kant)?.demp(this.erDempet(kant));
     }
-    for (const [iri, etikett] of this.brikker) etikett.velg(valgt === iri, Boolean(valgt && !naboer.has(iri)));
+    for (const [iri, etikett] of this.brikker) {
+      etikett.brikke.visible = this.filter.noder.has(iri);
+      etikett.velg(valgt === iri, Boolean(valgt && !naboer.has(iri)));
+    }
   }
 
   disconnectedCallback() {

@@ -91,6 +91,7 @@ export function temaskyer(temaer, noder) {
       materialer.push(materiale);
       const sky = new Mesh(kule, materiale);
       sky.raycast = () => {};
+      sky.userData.temaId = tema.id;
       boks.getCenter(sky.position);
       boks.getSize(sky.scale).multiplyScalar(0.66).add(new Vector3(9, 9, 9));
       skyer.add(sky);
