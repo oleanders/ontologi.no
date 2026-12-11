@@ -1,5 +1,5 @@
 import ForceGraph3D from "3d-force-graph";
-import { BoxGeometry, CanvasTexture, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3 } from "three";
+import { BoxGeometry, CanvasTexture, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, SRGBColorSpace } from "three";
 
 import { lagPil, temaskyer } from "./modellkart-former.js";
 
@@ -12,7 +12,7 @@ function lagBrikke(navn, geometri, kanter, strek, dempetStrek, side, dempetSide)
   const lerret = document.createElement("canvas");
   const flate = lerret.getContext("2d");
   lerret.height = 64;
-  const font = "bold 36px Arial";
+  const font = "bold 42px Arial";
   flate.font = font;
   lerret.width = Math.ceil(flate.measureText(navn).width + 32);
   flate.font = font;
@@ -20,10 +20,13 @@ function lagBrikke(navn, geometri, kanter, strek, dempetStrek, side, dempetSide)
   flate.textBaseline = "middle";
   const tekstur = new CanvasTexture(lerret);
   tekstur.colorSpace = SRGBColorSpace;
-  const forside = new MeshBasicMaterial({ map: tekstur });
+  const forside = new MeshBasicMaterial({ map: tekstur, transparent: true });
 
   const boks = new Mesh(geometri, [...side, forside, forside]);
   const brikke = new Group();
+  // three-forcegraph tegner lenker med renderOrder 10. Legg brikkene i samme
+  // renderpass, men etter pilene, slik at tekst også dekker kryssende piler.
+  brikke.renderOrder = 20;
   const ramme = new LineSegments(kanter, strek);
   brikke.add(boks, ramme);
   for (const del of brikke.children) {
@@ -52,18 +55,18 @@ function lagBrikke(navn, geometri, kanter, strek, dempetStrek, side, dempetSide)
 }
 
 class Modellkart3D extends HTMLElement {
-  static observedAttributes = ["valgt", "kartfilter"];
+  static observedAttributes = ["valgt", "kartfilter", "utsnitt"];
 
   connectedCallback() {
     if (this.kart || !this.grafdata) return;
 
     const geometri = new BoxGeometry();
     const kanter = new EdgesGeometry(geometri);
-    const strek = new LineBasicMaterial({ color: blekk });
-    const skygge = new MeshBasicMaterial({ color: "#c08713" });
-    const lys = new MeshBasicMaterial({ color: "#ffe57b" });
-    const dempetStrek = new LineBasicMaterial({ color: "#c7beab" });
-    const dempetSide = new MeshBasicMaterial({ color: "#e7ddc6" });
+    const strek = new LineBasicMaterial({ color: blekk, transparent: true });
+    const skygge = new MeshBasicMaterial({ color: "#c08713", transparent: true });
+    const lys = new MeshBasicMaterial({ color: "#ffe57b", transparent: true });
+    const dempetStrek = new LineBasicMaterial({ color: "#c7beab", transparent: true });
+    const dempetSide = new MeshBasicMaterial({ color: "#e7ddc6", transparent: true });
     this.brikker = new Map();
     this.piler = new Map();
     this.ressurser = [geometri, kanter, strek, skygge, lys, dempetStrek, dempetSide];
@@ -73,7 +76,7 @@ class Modellkart3D extends HTMLElement {
       this.kart = kart;
       const data = structuredClone(this.grafdata);
       this.lesFilter();
-      this.tema = temaskyer(data.temaer, data.nodes);
+      this.tema = temaskyer(data.temaer, data.nodes, this.brikker, this.clientWidth / this.clientHeight, kart.camera().fov);
       kart.scene().add(this.tema.skyer);
       kart.d3Force("charge").strength(-190);
       kart.d3Force("link").distance(94);
@@ -96,7 +99,7 @@ class Modellkart3D extends HTMLElement {
           this.brikker.set(node.id, etikett);
           return etikett.brikke;
         })
-        .linkLabel(link => Object.assign(document.createElement("span"), { textContent: link.arv ? "Arv: er en type" : link.navn }))
+        .linkLabel(link => Object.assign(document.createElement("span"), { textContent: `${link.source.navn} → ${link.navn} → ${link.target.navn}` }))
         .linkThreeObject(kant => {
           const pil = lagPil(kant.arv);
           this.piler.set(kant, pil);
@@ -110,9 +113,8 @@ class Modellkart3D extends HTMLElement {
         .onNodeClick(node => this.velg(this.getAttribute("valgt") === node.id ? "" : node.id))
         .onBackgroundClick(() => this.velg(""))
         .onEngineStop(() => {
-          this.tema.tegn(this.brikker);
-          this.visSkyer();
-          requestAnimationFrame(() => kart.zoomToFit(0, 44));
+          this.tema.visSkyer(this.filter);
+          requestAnimationFrame(() => this.tilpassUtsnitt());
           kart.onEngineStop(() => {});
         })
         .graphData(data);
@@ -121,7 +123,10 @@ class Modellkart3D extends HTMLElement {
       this.kamerakontroll.addEventListener("change", this.vendMotKamera);
       this.vendMotKamera();
       this.attributeChangedCallback("kartfilter");
-      this.størrelse = new ResizeObserver(() => kart.width(this.clientWidth).height(this.clientHeight));
+      this.størrelse = new ResizeObserver(() => {
+        kart.width(this.clientWidth).height(this.clientHeight);
+        this.vendMotKamera();
+      });
       this.størrelse.observe(this);
     } catch {
       this.disconnectedCallback();
@@ -133,8 +138,13 @@ class Modellkart3D extends HTMLElement {
     const kilde = this.brikker.get(id(kant.source))?.brikke;
     const mål = this.brikker.get(id(kant.target))?.brikke;
     if (!kilde || !mål) return;
-    pil.plasser(new Vector3(start.x, start.y, start.z), new Vector3(slutt.x, slutt.y, slutt.z),
-      kilde.scale, mål.scale, this.kart.camera().quaternion);
+    pil.plasser(start, slutt, kilde.scale, mål.scale, this.kart.camera());
+  }
+
+  tilpassUtsnitt() {
+    if (!this.kart || !this.filter.noder.size) return;
+    this.kart.scene().updateMatrixWorld();
+    this.kart.zoomToFit(0, 28, node => this.filter.noder.has(node.id));
   }
 
   vendMotKamera = () => {
@@ -162,22 +172,22 @@ class Modellkart3D extends HTMLElement {
   }
 
   vises(kant) {
-    const { noder, visArv, visRelasjoner } = this.filter;
-    return noder.has(id(kant.source)) && noder.has(id(kant.target)) && (kant.arv ? visArv : visRelasjoner);
-  }
-
-  visSkyer() {
-    this.tema.skyer.visible = this.filter.visTema;
-    for (const sky of this.tema.skyer.children) {
-      sky.visible = !this.filter.skjulteTemaer.has(sky.userData.temaId);
-    }
+    const { noder, visArv, visRelasjoner, fokus } = this.filter;
+    const fra = id(kant.source);
+    const til = id(kant.target);
+    return noder.has(fra) && noder.has(til) && (!fokus || fra === fokus || til === fokus)
+      && (kant.arv ? visArv : visRelasjoner);
   }
 
   attributeChangedCallback(navn) {
     if (!this.kart) return;
+    if (navn === "utsnitt") {
+      this.tilpassUtsnitt();
+      return;
+    }
     if (navn === "kartfilter") {
       this.lesFilter();
-      this.visSkyer();
+      this.tema.visSkyer(this.filter);
       this.kart.linkVisibility(kant => this.vises(kant));
     }
 

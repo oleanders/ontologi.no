@@ -16,6 +16,8 @@ type alias Modell =
     , visRelasjoner : Bool
     , visTema : Bool
     , skjulteTemaer : Set.Set String
+    , bareDirekte : Bool
+    , utsnitt : Int
     }
 
 
@@ -25,18 +27,20 @@ type Melding
     | VeksleRelasjoner
     | VisTema Bool
     | Temafilter (Set.Set String) String
+    | VisBareDirekte Bool
+    | TilpassUtsnitt
 
 
 init : Modell
 init =
-    { valgt = "", visArv = True, visRelasjoner = True, visTema = True, skjulteTemaer = Set.empty }
+    { valgt = "", visArv = True, visRelasjoner = True, visTema = True, skjulteTemaer = Set.empty, bareDirekte = False, utsnitt = 0 }
 
 
 update : Melding -> Modell -> Modell
 update melding modell =
     case melding of
         Velg iri ->
-            { modell | valgt = iri }
+            { modell | valgt = iri, bareDirekte = modell.bareDirekte && iri /= "" }
 
         VeksleArv ->
             { modell | visArv = not modell.visArv }
@@ -48,7 +52,13 @@ update melding modell =
             { modell | visTema = vis }
 
         Temafilter skjulte valgt ->
-            { modell | skjulteTemaer = skjulte, valgt = valgt }
+            { modell | skjulteTemaer = skjulte, valgt = valgt, bareDirekte = modell.bareDirekte && valgt /= "" }
+
+        VisBareDirekte vis ->
+            { modell | bareDirekte = vis }
+
+        TilpassUtsnitt ->
+            { modell | utsnitt = modell.utsnitt + 1 }
 
 
 
@@ -92,11 +102,11 @@ view graf modell =
                 tilhørighet ->
                     List.any (\tema -> not (Set.member tema.id skjulte)) tilhørighet
 
-        synligeNoder =
+        temanoder =
             List.filter (.id >> vises modell.skjulteTemaer) sortert
 
-        nodeIder =
-            Set.fromList (List.map .id synligeNoder)
+        temaIder =
+            Set.fromList (List.map .id temanoder)
 
         temaknapp i tema =
             let
@@ -124,11 +134,11 @@ view graf modell =
         valgte =
             List.filter (\node -> node.id == modell.valgt) sortert |> List.head
 
-        synligeKanter =
+        filtrerteKanter =
             List.filter
                 (\kant ->
-                    Set.member kant.fra nodeIder
-                        && Set.member kant.til nodeIder
+                    Set.member kant.fra temaIder
+                        && Set.member kant.til temaIder
                         && (if kant.arv then
                                 modell.visArv
 
@@ -139,19 +149,32 @@ view graf modell =
                 kanter
 
         lenker =
-            List.filter (\kant -> kant.fra == modell.valgt || kant.til == modell.valgt) synligeKanter
+            List.filter (\kant -> kant.fra == modell.valgt || kant.til == modell.valgt) filtrerteKanter
+
+        ( nodeIder, synligeKanter, fokus ) =
+            if modell.bareDirekte then
+                ( List.foldl (\kant -> Set.insert kant.fra >> Set.insert kant.til) (Set.singleton modell.valgt) lenker
+                , lenker
+                , modell.valgt
+                )
+
+            else
+                ( temaIder, filtrerteKanter, "" )
     in
     main_ [ H.class "modellkart" ]
         [ p [ H.class "seriemerke" ] [ text "Ekstra stort nummer!" ]
         , h1 [] [ text "Modellkart i 3D" ]
         , p [] [ text "Dra for å rotere. Bruk rullehjulet eller klyp for å zoome. Velg et begrep for å se egenskaper og koblinger." ]
         , div [ H.class "modellkart-verktøy" ]
-            [ label [ H.for "kart-valg" ] [ text "Begrep" ]
-            , select [ H.id "kart-valg", onInput Velg ]
-                (option [ H.value "", H.selected (String.isEmpty modell.valgt) ] [ text "Alle begreper" ]
-                    :: List.map (\node -> option [ H.value node.id, H.selected (node.id == modell.valgt) ] [ text node.navn ]) synligeNoder
-                )
-            , label [ H.class "modellkart-arv" ]
+            [ div [ H.class "modellkart-begrepsvalg" ]
+                [ label [ H.for "kart-valg" ] [ text "Begrep" ]
+                , select [ H.id "kart-valg", onInput Velg ]
+                    (option [ H.value "", H.selected (String.isEmpty modell.valgt) ] [ text "Alle begreper" ]
+                        :: List.map (\node -> option [ H.value node.id, H.selected (node.id == modell.valgt) ] [ text node.navn ]) temanoder
+                    )
+                ]
+            , button [ H.type_ "button", H.disabled (Set.isEmpty nodeIder), onClick TilpassUtsnitt ] [ text "Tilpass utsnitt" ]
+            , label [ H.class "modellkart-avkryssing" ]
                 [ input [ H.type_ "checkbox", H.checked modell.visTema, onCheck VisTema ] []
                 , text "Vis temaskyer"
                 ]
@@ -159,17 +182,25 @@ view graf modell =
                 text ""
 
               else
-                a [ H.href "#kart-detaljer" ] [ text "Til egenskaper ↓" ]
+                div [ H.class "modellkart-utvalg" ]
+                    [ label [ H.class "modellkart-avkryssing" ]
+                        [ input [ H.type_ "checkbox", H.checked modell.bareDirekte, onCheck VisBareDirekte ] []
+                        , text "Vis bare direkte koblinger"
+                        ]
+                    , a [ H.href "#kart-detaljer" ] [ text "Til egenskaper ↓" ]
+                    ]
             ]
         , Html.node "modellkart-3d"
             [ H.class "modellkart-ramme"
             , H.attribute "role" "region"
             , H.attribute "aria-label" "Roterbart 3D-kart"
             , H.attribute "valgt" modell.valgt
+            , H.attribute "utsnitt" (String.fromInt modell.utsnitt)
             , H.attribute "kartfilter"
                 (E.encode 0
                     (E.object
                         [ ( "noder", E.list E.string (Set.toList nodeIder) )
+                        , ( "fokus", E.string fokus )
                         , ( "skjulteTemaer", E.list E.string (Set.toList modell.skjulteTemaer) )
                         , ( "visArv", E.bool modell.visArv )
                         , ( "visRelasjoner", E.bool modell.visRelasjoner )
@@ -183,7 +214,7 @@ view graf modell =
             []
         , div [ H.class "modellkart-forklaring" ]
             [ Html.span [ H.attribute "aria-live" "polite" ]
-                [ text (String.fromInt (List.length synligeNoder) ++ " begreper · " ++ String.fromInt (List.length synligeKanter) ++ " piler") ]
+                [ text (antall (Set.size nodeIder) "begrep" "begreper" ++ " · " ++ antall (List.length synligeKanter) "pil" "piler") ]
             , filterknapp "modellkart-nøkkel" modell.visRelasjoner VeksleRelasjoner [] "Relasjon"
             , filterknapp "modellkart-nøkkel arv" modell.visArv VeksleArv [] "Arv (er en type)"
             ]
@@ -193,12 +224,32 @@ view graf modell =
                 detaljer graf node lenker
 
             Nothing ->
-                p [] [ text "Velg et begrep i kartet eller lista for å se egenskapene." ]
+                if Set.isEmpty nodeIder then
+                    p [] [ text "Ingen synlige begreper. Slå på et tema for å vise begrepene i kartet." ]
+
+                else
+                    p [] [ text "Velg et begrep i kartet eller lista for å se egenskapene." ]
         , details [ H.class "modellkart-liste" ]
             [ summary [] [ text "Koblinger som tekst" ]
-            , ul [] (List.map (relasjon graf) synligeKanter)
+            , if List.isEmpty synligeKanter then
+                p [] [ text "Ingen synlige koblinger med disse filtrene." ]
+
+              else
+                ul [] (List.map (relasjon graf) synligeKanter)
             ]
         ]
+
+
+antall : Int -> String -> String -> String
+antall n entall flertall =
+    String.fromInt n
+        ++ " "
+        ++ (if n == 1 then
+                entall
+
+            else
+                flertall
+           )
 
 
 filterknapp : String -> Bool -> Melding -> List (Html.Attribute Melding) -> String -> Html Melding
