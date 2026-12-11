@@ -97,8 +97,10 @@ function prefikserFor(tripler, prefikser) {
   }
   for (const trippel of tripler) samleIri(trippel);
   const navn = [...irier];
-  return Object.fromEntries([...prefikser].filter(([, navnerom]) =>
-    navn.some(iri => iri.startsWith(navnerom))
+  // N3 behandler en absolutt IRI som et prefiksnavn hvis IRI-skjemaet også er et registrert prefiks.
+  const iriSkjemaer = new Set(navn.map(iri => iri.split(":", 1)[0]));
+  return Object.fromEntries([...prefikser].filter(([prefiks, navnerom]) =>
+    !iriSkjemaer.has(prefiks) && navn.some(iri => iri.startsWith(navnerom))
   ));
 }
 

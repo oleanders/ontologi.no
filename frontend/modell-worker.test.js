@@ -88,3 +88,11 @@ test("en vanlig instansfil får ingen oppdiktede klasser eller temaer", async ()
   expect(sider).toEqual([]);
   expect(utsagn).toHaveLength(1);
 });
+
+test("bevarer en absolutt IRI som også ligner på et prefiksnavn", async () => {
+  const turtle = `@prefix id: <https://example.org/> .
+    id:Bil a <http://www.w3.org/2002/07/owl#Class> ; id:merke <id:ekstern> .`;
+  const { utdrag } = await lesModell(new File([turtle], "modell.ttl"));
+  const tripler = new Parser({ format: "Turtle" }).parse(utdrag["#side-1"]);
+  expect(tripler.find(t => t.predicate.value === "https://example.org/merke").object.value).toBe("id:ekstern");
+});
