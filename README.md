@@ -28,6 +28,14 @@ Besetningen har sauer. Navn, opprinnelsesmerke, kjønn, fødselsdato og rase bes
 elm-watch bygger på nytt ved Elm-endringer. Etter endringer i Turtle kjører du
 `bun run bygg:sider` i en annen terminal og laster siden på nytt.
 
+## Åpne en egen modell
+
+Velg «Åpne egen modell» på forsiden og åpne en lokal Turtle-fil (`.ttl`).
+Velg en ressurs for å se egenskapene og verdiene dens. Du kan følge en
+relasjon til en annen ressurs i samme fil. Filen leses i nettleseren og
+er tilgjengelig til du velger en annen fil eller laster siden på nytt.
+Prøv gjerne med [bileksemplet](eksempler/bil.ttl).
+
 ## Eiendeler
 
 `Traktor`, `Gressklipper`, `Bil` og `Bat` er underklasser av `Eiendel`.

@@ -3,6 +3,10 @@
     "Ontologi": {
       "inputs": ["src/Main.elm"],
       "output": "../dist/elm.js"
+    },
+    "Egen modell": {
+      "inputs": ["src/EgenModell.elm"],
+      "output": "../dist/egen-modell-elm.js"
     }
   }
 }

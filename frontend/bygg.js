@@ -1,16 +1,10 @@
 import { Parser, Writer } from "n3";
 import { lesEksempler } from "./eksempler.js";
-import { ledd } from "./rdf-ledd.js";
+import { utsagnFraTrippel } from "./rdf-ledd.js";
 
 const turtle = await Bun.file("ontologi.ttl").text();
 const tripler = new Parser({ format: "Turtle" }).parse(turtle);
-const utsagn = tripler.map(
-  ({ subject, predicate, object }) => ({
-    subjekt: ledd(subject),
-    predikat: ledd(predicate),
-    objekt: ledd(object),
-  })
-);
+const utsagn = tripler.map(utsagnFraTrippel);
 const rdfs = "http://www.w3.org/2000/01/rdf-schema#";
 const begrep = "https://ontologi.no/begrep/";
 const htmlTekst = (tekst) => tekst.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
@@ -67,14 +61,15 @@ const sidemeta = `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffcf24">`;
 
-function appSkall(navn, turtleSti) {
-  const lenker = `<a href="/">Ontologi.no</a> · <a href="${turtleSti}">Last ned Turtle</a>`;
+function appSkall(navn, turtleSti, elmSti = "/elm.js") {
+  const lenker = '<a href="/">Ontologi.no</a>' +
+    (turtleSti ? ` · <a href="${turtleSti}">Last ned Turtle</a>` : "");
   return `<div class="sideark">
 <div id="app"></div>
 <noscript><main><h1>${htmlTekst(navn)}</h1><p>Visningen trenger JavaScript.</p>${lenker}</main></noscript>
 <p id="lastefeil" hidden>Kunne ikke laste visningen. ${lenker}</p>
 </div>
-<script src="/elm.js" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
+<script src="${elmSti}" onerror="document.getElementById('lastefeil').hidden = false"></script>`;
 }
 
 const kobleSparql = `let motor;
@@ -166,6 +161,20 @@ if (window.Elm) {
 }
 
 await skrivSide("/index", "Temaoversikt", "", "/ontologi.ttl");
+
+await Bun.write("dist/egen-modell.html", `<!doctype html>
+<html lang="nb">
+<head>
+${sidemeta}
+<title>Åpne egen modell | Ontologi.no</title>
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+${appSkall("Åpne egen modell", null, "/egen-modell-elm.js")}
+<script type="module" src="/egen-modell.js" onerror="document.getElementById('lastefeil').hidden = false"></script>
+</body>
+</html>
+`);
 
 const sideregister = [];
 for (const { iri, sti, erEmne } of sider) {

@@ -238,6 +238,36 @@ code.verditype { background: #ffeb9c; }
   border-bottom: 4px double var(--blekk);
 }
 .oversiktshode h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 3.25rem); }
+.oversiktsvalg { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.25rem; }
+.modellfilvalg {
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--blekk);
+  background: var(--rute);
+  box-shadow: 4px 4px var(--blekk);
+}
+.modellfilvalg label, .modellinnhold label { display: block; margin-bottom: .35rem; font-weight: 700; }
+#modellfil, #modellressurs { max-width: 100%; font: inherit; }
+#modellfil::file-selector-button, #modellressurs {
+  padding: .4rem .7rem;
+  border: 2px solid var(--blekk);
+  color: var(--blekk);
+  background: var(--rute);
+}
+#modellfil::file-selector-button { margin-right: .7rem; background: var(--gul); cursor: pointer; }
+.ressurs-id { font: .875rem/1.55 var(--kode); }
+.modellutsagn { width: 100%; border-collapse: collapse; }
+.modellutsagn td { vertical-align: baseline; }
+.ressurslenke {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--blaa);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
 .temaruter {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

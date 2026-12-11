@@ -1,4 +1,4 @@
-module SparqlResultat exposing (Svar, les, prefikser)
+module SparqlResultat exposing (Svar, les, prefikser, tilCelle)
 
 import Json.Decode as D
 import Json.Encode as E
