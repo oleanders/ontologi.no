@@ -24,7 +24,7 @@ export function lagPil(arv) {
     return Math.min(boks.x / Math.abs(retning.x), boks.y / Math.abs(retning.y), boks.z / Math.abs(retning.z)) / 2;
   }
 
-  pil.plasser = (start, slutt, kilde, mål) => {
+  pil.plasser = (start, slutt, kilde, mål, kameravinkel) => {
     const retning = slutt.clone().sub(start);
     const avstand = retning.length();
     if (avstand === 0) {
@@ -32,8 +32,9 @@ export function lagPil(arv) {
       return;
     }
     retning.normalize();
-    const fra = tilKant(retning, kilde);
-    const til = tilKant(retning, mål);
+    const lokalRetning = retning.clone().applyQuaternion(kameravinkel.clone().invert());
+    const fra = tilKant(lokalRetning, kilde);
+    const til = tilKant(lokalRetning, mål);
     const strek = avstand - fra - til - lengde;
     pil.visible = strek > 0;
     if (!pil.visible) return;

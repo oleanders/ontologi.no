@@ -96,8 +96,7 @@ class Modellkart3D extends HTMLElement {
           return pil;
         })
         .linkPositionUpdate((pil, { start, end }, kant) => {
-          pil.plasser(new Vector3(start.x, start.y, start.z), new Vector3(end.x, end.y, end.z),
-            this.brikker.get(id(kant.source)).brikke.scale, this.brikker.get(id(kant.target)).brikke.scale);
+          this.plasserPil(pil, kant, start, end);
           return true;
         })
         .onNodeClick(node => this.velg(this.getAttribute("valgt") === node.id ? "" : node.id))
@@ -109,6 +108,9 @@ class Modellkart3D extends HTMLElement {
         })
         .graphData(data);
 
+      this.kamerakontroll = kart.controls();
+      this.kamerakontroll.addEventListener("change", this.vendMotKamera);
+      this.vendMotKamera();
       this.attributeChangedCallback("vis-arv");
       this.attributeChangedCallback("vis-tema");
       this.størrelse = new ResizeObserver(() => kart.width(this.clientWidth).height(this.clientHeight));
@@ -118,6 +120,25 @@ class Modellkart3D extends HTMLElement {
       this.textContent = "3D-visningen trenger WebGL. Du kan fortsatt velge begrep fra lista og lese relasjonene nedenfor.";
     }
   }
+
+  plasserPil(pil, kant, start, slutt) {
+    const kilde = this.brikker.get(id(kant.source))?.brikke;
+    const mål = this.brikker.get(id(kant.target))?.brikke;
+    if (!kilde || !mål) return;
+    pil.plasser(new Vector3(start.x, start.y, start.z), new Vector3(slutt.x, slutt.y, slutt.z),
+      kilde.scale, mål.scale, this.kart.camera().quaternion);
+  }
+
+  vendMotKamera = () => {
+    const vinkel = this.kart.camera().quaternion;
+    for (const { brikke } of this.brikker.values()) brikke.quaternion.copy(vinkel);
+    const visArv = this.getAttribute("vis-arv") !== "nei";
+    for (const [kant, pil] of this.piler) {
+      if ((visArv || !kant.arv) && Number.isFinite(kant.source.x) && Number.isFinite(kant.target.x)) {
+        this.plasserPil(pil, kant, kant.source, kant.target);
+      }
+    }
+  };
 
   velg(id) {
     this.dispatchEvent(new CustomEvent("begrep-valgt", { detail: id }));
@@ -153,6 +174,7 @@ class Modellkart3D extends HTMLElement {
 
   disconnectedCallback() {
     this.størrelse?.disconnect();
+    this.kamerakontroll?.removeEventListener("change", this.vendMotKamera);
     this.tema?.skyer.removeFromParent();
     this.tema?.frigi();
     this.kart?._destructor();
