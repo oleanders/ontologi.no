@@ -110,19 +110,36 @@ if (window.Elm) {
   app.ports.lagreReplikk.subscribe(tekst => {
     try { sessionStorage.setItem("ontologi.sisteReplikk", tekst); } catch {}
   });
-  let åpning = 0;
   app.ports.apneHefte.subscribe(async () => {
-    const nummer = ++åpning;
     const dialog = document.getElementById("sparql-hefte");
     const bok = dialog.querySelector(".heftebok");
+    delete dialog.dataset.lukker;
     dialog.showModal();
     bok.scrollTop = 0;
+
+    async function lukk(hendelse) {
+      hendelse.preventDefault();
+      if (dialog.hasAttribute("data-lukker")) return;
+      bok.style.setProperty("--hefterull", bok.scrollTop + "px");
+      dialog.dataset.lukker = "";
+      bok.inert = true;
+      const vendinger = bok.getAnimations({ subtree: true }).filter(vending => vending.currentTime > 0);
+      await Promise.allSettled(vendinger.map(vending => {
+        vending.playbackRate = -2;
+        vending.play();
+        return vending.finished;
+      }));
+      dialog.close();
+    }
+
+    dialog.oncancel = lukk;
+    dialog.querySelector(".heftelukk").onsubmit = lukk;
     const vending = bok.querySelector(".hefteblad").getAnimations()[0];
     bok.inert = Boolean(vending);
     if (vending) {
-      // Escape eller endret bevegelsesinnstilling kan avbryte vendingen.
+      // Endret bevegelsesinnstilling kan avbryte vendingen.
       await vending.finished.catch(() => {});
-      if (nummer === åpning) bok.inert = false;
+      if (!dialog.hasAttribute("data-lukker")) bok.inert = false;
     }
   });
   function lagre(nøkkel, format) {

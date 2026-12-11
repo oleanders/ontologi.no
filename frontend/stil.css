@@ -453,6 +453,7 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   right: clamp(.9rem, 3vw, 2rem);
   z-index: 2;
 }
+#sparql-hefte[data-lukker] .heftelukk { visibility: hidden; }
 .hefteperm, .hefteblad { display: none; }
 
 /* Spørresiden er baksiden av det siste arket. Begge flater dreier om samme rygg. */
@@ -468,7 +469,7 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   #sparql-hefte[open] .venstreside {
     transform-origin: right center;
     backface-visibility: hidden;
-    animation: land-spørreside var(--heftetid) backwards;
+    animation: land-spørreside var(--heftetid) both;
   }
   #sparql-hefte[open] :is(.hefteperm, .hefteblad) {
     display: block;
@@ -592,6 +593,10 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   #sparql-hefte[open] .heftebok { --midtstilling: 0%; --rygg: 0%; }
   #sparql-hefte[open] .venstreside { animation: none; }
   #sparql-hefte[open] .hefteblad { animation-name: vend-mobilark; }
+  #sparql-hefte[data-lukker] .heftebok { overflow: hidden; }
+  #sparql-hefte[data-lukker] :is(.hefteblad, .hefteperm) {
+    inset-block: var(--hefterull) calc(0px - var(--hefterull));
+  }
 }
 
 .feilside-intro, .feilside-register {
