@@ -130,7 +130,7 @@ class Modellkart3D extends HTMLElement {
       this.størrelse.observe(this);
     } catch {
       this.disconnectedCallback();
-      this.textContent = "3D-visningen trenger WebGL. Du kan fortsatt velge begrep fra lista og lese relasjonene nedenfor.";
+      this.textContent = "Kartet trenger WebGL. Se «Koblinger som tekst» nedenfor.";
     }
   }
 

@@ -141,7 +141,7 @@ if (window.Elm) {
   if (flags.modellkart) {
     import("/modellkart-3d.js").catch(() => {
       const kart = document.querySelector("modellkart-3d");
-      if (kart) kart.textContent = "3D-kartet kunne ikke lastes. Begrepslista virker fortsatt.";
+      if (kart) kart.textContent = "Kartet kunne ikke lastes. Se «Koblinger som tekst» nedenfor.";
     });
   }
   lesFormat();

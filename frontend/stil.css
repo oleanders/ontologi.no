@@ -684,8 +684,6 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
   letter-spacing: .035em;
 }
 .modellkart-verktøy { margin-block: 1rem; }
-.modellkart-begrepsvalg { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; max-width: 100%; font-weight: 800; }
-.modellkart-verktøy select { max-width: 100%; padding: .35rem; font: inherit; font-weight: 400; }
 .modellkart-ramme {
   display: block;
   height: clamp(23rem, 62svh, 43rem);

@@ -1,9 +1,9 @@
 module Modellkart exposing (Melding, Modell, init, update, view)
 
 import Dict
-import Html exposing (Html, a, button, details, div, h1, h2, h3, input, label, li, main_, option, p, section, select, summary, text, ul)
+import Html exposing (Html, a, button, details, div, h1, h2, h3, input, label, li, main_, p, section, summary, text, ul)
 import Html.Attributes as H
-import Html.Events exposing (on, onCheck, onClick, onInput)
+import Html.Events exposing (on, onCheck, onClick, preventDefaultOn)
 import Json.Decode as D
 import Json.Encode as E
 import Rdf exposing (Graf, Kant)
@@ -164,16 +164,9 @@ view graf modell =
     main_ [ H.class "modellkart" ]
         [ p [ H.class "seriemerke" ] [ text "Ekstra stort nummer!" ]
         , h1 [] [ text "Modellkart" ]
-        , p [] [ text "Dra for å rotere. Bruk rullehjulet eller klyp for å zoome. Velg et begrep for å se egenskaper og koblinger." ]
+        , p [] [ text "Dra for å rotere. Bruk rullehjulet eller klyp for å zoome. Velg et begrep i kartet for å se egenskaper og koblinger." ]
         , div [ H.class "modellkart-verktøy" ]
-            [ div [ H.class "modellkart-begrepsvalg" ]
-                [ label [ H.for "kart-valg" ] [ text "Begrep" ]
-                , select [ H.id "kart-valg", onInput Velg ]
-                    (option [ H.value "", H.selected (String.isEmpty modell.valgt) ] [ text "Alle begreper" ]
-                        :: List.map (\node -> option [ H.value node.id, H.selected (node.id == modell.valgt) ] [ text node.navn ]) temanoder
-                    )
-                ]
-            , button [ H.type_ "button", H.disabled (Set.isEmpty nodeIder), onClick TilpassUtsnitt ] [ text "Tilpass utsnitt" ]
+            [ button [ H.type_ "button", H.disabled (Set.isEmpty nodeIder), onClick TilpassUtsnitt ] [ text "Tilpass utsnitt" ]
             , label [ H.class "modellkart-avkryssing" ]
                 [ input [ H.type_ "checkbox", H.checked modell.visTema, onCheck VisTema ] []
                 , text "Vis temaskyer"
@@ -193,7 +186,9 @@ view graf modell =
         , Html.node "modellkart-3d"
             [ H.class "modellkart-ramme"
             , H.attribute "role" "region"
-            , H.attribute "aria-label" "Roterbart 3D-kart"
+            , H.attribute "aria-label" "Roterbart 3D-kart. Velg begrep med venstre og høyre piltast. Fjern valget med Escape."
+            , H.tabindex 0
+            , tastaturvalg (List.filter (\node -> Set.member node.id nodeIder) temanoder) modell.valgt
             , H.attribute "valgt" modell.valgt
             , H.attribute "utsnitt" (String.fromInt modell.utsnitt)
             , H.attribute "kartfilter"
@@ -214,7 +209,8 @@ view graf modell =
             []
         , div [ H.class "modellkart-forklaring" ]
             [ Html.span [ H.attribute "aria-live" "polite" ]
-                [ text (antall (Set.size nodeIder) "begrep" "begreper" ++ " · " ++ antall (List.length synligeKanter) "pil" "piler") ]
+                [ text (Maybe.map (\node -> node.navn ++ " · ") valgte |> Maybe.withDefault "")
+                , text (antall (Set.size nodeIder) "begrep" "begreper" ++ " · " ++ antall (List.length synligeKanter) "pil" "piler") ]
             , filterknapp "modellkart-nøkkel" modell.visRelasjoner VeksleRelasjoner [] "Relasjon"
             , filterknapp "modellkart-nøkkel arv" modell.visArv VeksleArv [] "Arv (er en type)"
             ]
@@ -228,7 +224,7 @@ view graf modell =
                     p [] [ text "Ingen synlige begreper. Slå på et tema for å vise begrepene i kartet." ]
 
                 else
-                    p [] [ text "Velg et begrep i kartet eller lista for å se egenskapene." ]
+                    text ""
         , details [ H.class "modellkart-liste" ]
             [ summary [] [ text "Koblinger som tekst" ]
             , if List.isEmpty synligeKanter then
@@ -238,6 +234,59 @@ view graf modell =
                 ul [] (List.map (relasjon graf) synligeKanter)
             ]
         ]
+
+
+tastaturvalg : List Node -> String -> Html.Attribute Melding
+tastaturvalg noder valgt =
+    let
+        neste rekkefølge =
+            case rekkefølge of
+                [] ->
+                    D.fail "Ingen synlige begreper"
+
+                første :: _ ->
+                    D.succeed ( Velg (etterValgt rekkefølge første.id), True )
+
+        etterValgt liste første =
+            case liste of
+                a :: b :: resten ->
+                    if a.id == valgt then
+                        b.id
+
+                    else
+                        etterValgt (b :: resten) første
+
+                _ ->
+                    første
+
+        tast t =
+            case t of
+                "ArrowRight" ->
+                    neste noder
+
+                "ArrowLeft" ->
+                    neste (List.reverse noder)
+
+                "Escape" ->
+                    D.succeed ( Velg "", True )
+
+                _ ->
+                    D.fail "Annen tast"
+    in
+    preventDefaultOn "keydown"
+        (D.map3 (\alt ctrl meta -> alt || ctrl || meta)
+            (D.field "altKey" D.bool)
+            (D.field "ctrlKey" D.bool)
+            (D.field "metaKey" D.bool)
+            |> D.andThen
+                (\snarvei ->
+                    if snarvei then
+                        D.fail "Nettlesersnarvei"
+
+                    else
+                        D.field "key" D.string |> D.andThen tast
+                )
+        )
 
 
 antall : Int -> String -> String -> String
