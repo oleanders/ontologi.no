@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { Parser } from "n3";
 import { provFormater } from "./teststotte/elm.js";
 import { ledd } from "./rdf-ledd.js";
+import { lesModell } from "./modell-worker.js";
 
 const begrep = "https://ontologi.no/begrep/";
 const tripler = new Parser().parse(await Bun.file("ontologi.ttl").text());
@@ -48,4 +49,30 @@ test("Turtle vises først, og formatet beholder prefiksene", async () => {
   const turtle = "@prefix begrep: <https://ontologi.no/begrep/> .\n\nbegrep:Person a <http://www.w3.org/2002/07/owl#Class> .\n";
   const { klasse: formater } = await provFormater({ iri: begrep + "Person", sider, utsagn, turtle: turtle.trimEnd() });
   expect(formater[0]).toEqual({ navn: "Turtle", kode: turtle.trimEnd() });
+});
+
+test("en opplastet klasse arver felter på tvers av navnerom med like klassenavn", async () => {
+  const fil = new File([`
+    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+    @prefix a: <https://a.example/> .
+    @prefix b: <https://b.example/#> .
+    a:Sted a rdfs:Class ; rdfs:subClassOf b:Sted .
+    b:Sted a rdfs:Class ; rdfs:comment "Place"@en, "Sted"@nb .
+    b:navn rdfs:domain b:Sted .
+  `], "steder.ttl");
+  const modell = await lesModell(fil);
+  const iri = "https://a.example/Sted";
+  const side = modell.sider.find(s => s.iri === iri);
+  const { klasse } = await provFormater({
+    iri, sider: modell.sider, utsagn: modell.utsagn, turtle: modell.utdrag[side.sti],
+  });
+  const faner = Object.fromEntries(klasse.map(f => [f.navn, f.kode]));
+  const linkml = Bun.YAML.parse(faner.LinkML);
+  const barn = linkml.classes[linkml.name];
+  const forelder = linkml.classes[barn.is_a];
+  expect(forelder.class_uri).toBe("https://b.example/#Sted");
+  expect(forelder.attributes.navn.slot_uri).toBe("https://b.example/#navn");
+  expect(forelder.description).toBe("Sted");
+  const json = JSON.parse(faner["JSON Schema"]);
+  expect(json.$defs[linkml.name].allOf).toEqual([{ $ref: "#/$defs/" + barn.is_a }]);
 });

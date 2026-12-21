@@ -3,7 +3,7 @@ module Klasse.Linkml exposing (kode)
 import Dict
 import Json.Encode as E
 import Klasse.Modell exposing (Felt, Klasse, Type(..), typenavn)
-import Rdf exposing (begrep, kort)
+import Rdf exposing (begrep, lokalnavn)
 
 
 
@@ -49,8 +49,8 @@ beskrivelse =
     Maybe.map (\s -> [ ( "description", streng s ) ]) >> Maybe.withDefault []
 
 
-attributt : Felt -> ( String, Verdi )
-attributt felt =
+attributt : (String -> String) -> Felt -> ( String, Verdi )
+attributt somUri felt =
     let
         typer =
             case List.map typenavn felt.typer of
@@ -67,15 +67,15 @@ attributt felt =
     in
     ( felt.navn
     , Oppslag
-        ([ ( "slot_uri", streng ("begrep:" ++ felt.navn) ), ( "multivalued", Skalar (E.bool felt.flere) ) ]
+        ([ ( "slot_uri", streng (somUri felt.iri) ), ( "multivalued", Skalar (E.bool felt.flere) ) ]
             ++ beskrivelse felt.beskrivelse
             ++ typer
         )
     )
 
 
-klassefelt : Klasse -> ( String, Verdi )
-klassefelt klasse =
+klassefelt : (String -> String) -> Klasse -> ( String, Verdi )
+klassefelt somUri klasse =
     let
         arv =
             case klasse.foreldre of
@@ -90,17 +90,38 @@ klassefelt klasse =
     in
     ( klasse.navn
     , Oppslag
-        ([ ( "class_uri", streng ("begrep:" ++ klasse.navn) ) ]
+        ([ ( "class_uri", streng (somUri klasse.iri) ) ]
             ++ beskrivelse klasse.beskrivelse
             ++ arv
-            ++ [ ( "attributes", Oppslag (List.map attributt klasse.felt) ) ]
+            ++ [ ( "attributes", Oppslag (List.map (attributt somUri) klasse.felt) ) ]
         )
     )
 
 
-kode : String -> List Klasse -> String
-kode iri klasser =
+kode : String -> String -> List Klasse -> String
+kode iri rotnavn klasser =
     let
+        navnerom =
+            if lokalnavn iri == iri then
+                iri
+
+            else
+                String.dropRight (String.length (lokalnavn iri)) iri
+
+        prefiks =
+            if navnerom == begrep then
+                "begrep"
+
+            else
+                "modell"
+
+        somUri id =
+            if String.startsWith navnerom id && id == navnerom ++ lokalnavn id then
+                prefiks ++ ":" ++ lokalnavn id
+
+            else
+                id
+
         ukjent type_ =
             case type_ of
                 Ukjent uri navn ->
@@ -114,10 +135,10 @@ kode iri klasser =
     in
     yaml 0
         ([ ( "id", streng iri )
-         , ( "name", streng (kort iri) )
-         , ( "prefixes", Oppslag [ ( "begrep", streng begrep ), ( "linkml", streng "https://w3id.org/linkml/" ) ] )
+         , ( "name", streng rotnavn )
+         , ( "prefixes", Oppslag [ ( prefiks, streng navnerom ), ( "linkml", streng "https://w3id.org/linkml/" ) ] )
          , ( "imports", Skalar (E.list E.string [ "linkml:types" ]) )
-         , ( "default_prefix", streng "begrep" )
+         , ( "default_prefix", streng prefiks )
          ]
             ++ (if List.isEmpty ekstraTyper then
                     []
@@ -125,5 +146,5 @@ kode iri klasser =
                 else
                     [ ( "types", Oppslag ekstraTyper ) ]
                )
-            ++ [ ( "classes", Oppslag (List.map klassefelt klasser) ) ]
+            ++ [ ( "classes", Oppslag (List.map (klassefelt somUri) klasser) ) ]
         )

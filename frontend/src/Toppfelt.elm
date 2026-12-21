@@ -46,11 +46,11 @@ trekkReplikk forrige =
             Random.constant førsteReplikk
 
 
-view : Variant -> Html msg
-view variant =
+view : String -> Variant -> Html msg
+view forside variant =
     header [ classList [ ( "toppfelt", True ), ( "toppfelt--kompakt", variant == Kompakt ) ] ]
         [ div [ class "toppfelt-innhold" ]
-            [ a [ class "ordmerke", href "/", attribute "aria-label" "Ontologi.no – forsiden" ]
+            [ a [ class "ordmerke", href forside, attribute "aria-label" "Ontologi.no – forsiden" ]
                 [ text "ONTOLOGI"
                 , span [ class "ordmerke-punktum" ] [ text "." ]
                 , span [ class "ordmerke-tld" ] [ text "NO" ]

@@ -48,7 +48,6 @@ export async function kjorSparql(graf, sporring) {
   }
 }
 
-let graf;
 async function hentGraf() {
   const url = new URL("/ontologi.ttl", self.location.href);
   const svar = await fetch(url, { mode: "same-origin", redirect: "error", credentials: "omit" });
@@ -57,9 +56,15 @@ async function hentGraf() {
 }
 
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+  let graf;
+  let kilde;
   self.onmessage = async ({ data }) => {
+    if (typeof data !== "string") {
+      kilde = data;
+      return;
+    }
     try {
-      graf ??= await hentGraf();
+      graf ??= kilde ? lesGraf(kilde.turtle, kilde.baseIRI) : await hentGraf();
       self.postMessage(await kjorSparql(graf, data));
     } catch (feil) {
       self.postMessage({ feil: feil.message });

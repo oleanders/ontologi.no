@@ -1,29 +1,43 @@
-export function opprettSpørremotor(motta) {
+export function opprettSpørremotor(motta, kilde) {
   let worker;
   let tidsur;
-  const svar = (resultat) => {
+
+  function stopp() {
     clearTimeout(tidsur);
     tidsur = undefined;
-    motta(resultat);
-  };
-  const stopp = (feil) => {
-    worker?.terminate();
-    worker = undefined;
-    svar({ feil });
-  };
+    if (worker) {
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.terminate();
+      worker = undefined;
+    }
+  }
 
-  return (sporring) => {
+  function medFeil(feil) {
+    stopp();
+    motta({ feil });
+  }
+
+  function kjør(sporring) {
     if (tidsur !== undefined) return;
     try {
       if (!worker) {
         worker = new Worker(new URL("./sparql-worker.js", import.meta.url), { type: "module" });
-        worker.onmessage = ({ data }) => svar(data);
-        worker.onerror = () => stopp("Kunne ikke starte SPARQL-motoren.");
+        worker.onmessage = ({ data }) => {
+          clearTimeout(tidsur);
+          tidsur = undefined;
+          motta(data);
+        };
+        worker.onerror = () => medFeil("Kunne ikke starte SPARQL-motoren.");
+        if (kilde) worker.postMessage(kilde);
       }
-      tidsur = setTimeout(() => stopp("Spørringen tok for lang tid. Prøv med et mindre resultat."), 15000);
+      tidsur = setTimeout(() => medFeil("Spørringen tok for lang tid. Prøv med et mindre resultat."), 15000);
       worker.postMessage(sporring);
     } catch (feil) {
-      stopp(feil.message);
+      medFeil(feil.message);
     }
-  };
+  }
+
+  kjør.stopp = stopp;
+  return kjør;
 }
