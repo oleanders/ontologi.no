@@ -6,6 +6,7 @@ import Eksempler exposing (Eksempel)
 import Klasseformater
 import Html exposing (Html)
 import Html.Lazy
+import Modellkart
 import Random
 import Rdf exposing (Graf, Sidelenke, Utsagn)
 import Sparql
@@ -24,6 +25,7 @@ type alias Flagg =
     , eksempler : List Eksempel
     , klasseTurtle : Maybe String
     , sparqlKontekst : Maybe String
+    , modellkart : Bool
     , forrigeReplikk : Maybe String
     }
 
@@ -40,6 +42,7 @@ type Side
     = Forside Graf (Maybe String)
     | Begrep Begrepsside.Side Graf ValgteFormater
     | Spørreside
+    | Kart Graf Modellkart.Modell
 
 
 type Melding
@@ -48,6 +51,7 @@ type Melding
     | GjenopprettFormat ValgteFormater
     | ReplikkTrukket String
     | ÅpneHefte
+    | KartMelding Modellkart.Melding
     | SparqlMelding Sparql.Melding
     | SparqlSvar SparqlResultat.Svar
 
@@ -103,7 +107,10 @@ initSide flagg =
                 graf =
                     Rdf.fraUtsagn flagg.sider flagg.utsagn
             in
-            if String.isEmpty flagg.iri then
+            if flagg.modellkart then
+                ( Kart graf Modellkart.init, Cmd.none )
+
+            else if String.isEmpty flagg.iri then
                 ( Forside graf Nothing
                 , Random.generate ReplikkTrukket (Toppfelt.trekkReplikk flagg.forrigeReplikk)
                 )
@@ -132,6 +139,9 @@ view modell =
             Spørreside ->
                 Html.map SparqlMelding (Sparql.view modell.sparql)
 
+            Kart _ _ ->
+                Html.text ""
+
             _ ->
                 Html.map SparqlMelding (Html.Lazy.lazy SparqlHefte.view modell.sparql)
         ]
@@ -149,6 +159,9 @@ visSide sidevisning =
         Spørreside ->
             Toppfelt.view Toppfelt.Kompakt
 
+        Kart graf kart ->
+            Html.div [] [ Toppfelt.view Toppfelt.Kompakt, Html.map KartMelding (Modellkart.view graf kart) ]
+
 
 update : Melding -> Modell -> ( Modell, Cmd Melding )
 update melding modell =
@@ -164,6 +177,9 @@ update melding modell =
 
         ( GjenopprettFormat format, Begrep side graf _ ) ->
             ( { modell | side = Begrep side graf format }, Cmd.none )
+
+        ( KartMelding handling, Kart graf kart ) ->
+            ( { modell | side = Kart graf (Modellkart.update handling kart) }, Cmd.none )
 
         ( ÅpneHefte, _ ) ->
             let

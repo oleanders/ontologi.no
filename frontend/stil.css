@@ -671,3 +671,71 @@ html:has(#sparql-hefte[open]) { overflow: hidden; }
 }
 .feilside-rute ul { padding-inline-start: 1.1rem; }
 .feilside-rute a { display: inline-block; padding-block: .15rem; }
+
+.oversikt-verktøy, .modellkart-verktøy, .modellkart-utvalg {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+.modellkart-lenke {
+  display: inline-block;
+  padding: .35rem .7rem;
+  border: 2px solid var(--blekk);
+  box-shadow: 3px 3px var(--blekk);
+  background: var(--gul);
+  color: var(--blekk);
+  font: 1.2rem/1.2 var(--display);
+  letter-spacing: .035em;
+}
+.modellkart-verktøy { margin-block: 1rem; }
+.modellkart-ramme {
+  display: block;
+  height: clamp(23rem, 62svh, 43rem);
+  overflow: hidden;
+  border: 3px solid var(--blekk);
+  background: var(--rute);
+  box-shadow: 5px 5px var(--blekk);
+}
+.modellkart-ramme canvas { display: block; touch-action: none; }
+.modellkart-avkryssing, .modellkart-forklaring, .modellkart-nøkkel {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.modellkart-avkryssing { cursor: pointer; min-height: 2.75rem; }
+.modellkart-forklaring { flex-wrap: wrap; gap: .4rem 1rem; font-size: .95rem; }
+.modellkart-nøkkel::before {
+  content: "";
+  width: 1.6rem;
+  border-top: 2px solid var(--blekk);
+}
+.modellkart-nøkkel.arv::before { border-top: 2px dashed #1649b6; }
+.modellkart-temaer { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .2rem; font-size: .88rem; }
+.modellkart-tema { display: inline-flex; align-items: center; gap: .35rem; }
+.modellkart-tema::before { content: ""; width: .8rem; height: .8rem; background: var(--temafarge); border-radius: 50%; }
+[data-temafarge="0"] { --temafarge: #bbd8a9; }
+[data-temafarge="1"] { --temafarge: #f2bf9f; }
+[data-temafarge="2"] { --temafarge: #c8b7e9; }
+[data-temafarge="3"] { --temafarge: #9bd3dc; }
+button.modellkart-filter[aria-pressed] {
+  padding: .2rem 0;
+  border: 0;
+  border-radius: .2rem;
+  background: transparent;
+  color: var(--blekk);
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+button.modellkart-filter:hover:not(:disabled) { background: transparent; }
+button.modellkart-filter:focus-visible { outline: 2px solid var(--blaa); outline-offset: 3px; }
+button.modellkart-filter[aria-pressed="false"] { color: #756a5e; text-decoration: line-through; }
+button.modellkart-filter[aria-pressed="false"]::before { opacity: .4; }
+.modellkart-liste {
+  margin-top: 1rem;
+  padding: .85rem 1rem;
+  border: 2px solid var(--blekk);
+  box-shadow: 3px 3px var(--blekk);
+  background: var(--rute);
+}
+.modellkart-liste h2 { margin-top: 0; padding-top: 0; border: 0; }
