@@ -1,6 +1,7 @@
 {
   "name": "ontologi-no",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "bun run bygg:sider && bun run --parallel elm:hot hosting:lokal",
     "build": "bun run bygg:sider && cd frontend && elm-watch make --optimize",
